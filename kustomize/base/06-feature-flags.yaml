@@ -1,0 +1,9 @@
+# Q248 : feature flags lus par l'API via OpenFeature (fichier monte depuis ce ConfigMap).
+# Changer la valeur ici change le comportement SANS redeployer l'image ni redemarrer le pod.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: feature-flags
+data:
+  flags.json: |
+    {"disponibilite-freelance": false}
