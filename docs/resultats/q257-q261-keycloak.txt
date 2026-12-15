@@ -1,0 +1,27 @@
+Q257-Q261 - Keycloak (OIDC) : authentification et roles de l'API
+Date : 2026-12-15
+
+Q257-Q258 : Keycloak 26.6.4 (conteneur Docker, mode start-dev, port 8180) avec le realm "portfolio"
+  importe depuis keycloak/portfolio-realm.json : roles user/developer/admin, client public
+  portfolio-frontend (mapper d'audience -> portfolio-api), client portfolio-api, utilisateurs
+  alice [user], bob [user, developer], carol [user, developer, admin].
+  Le mot de passe de demonstration est saisi au demarrage (keycloak/start.sh), il n'est dans aucun fichier.
+
+Q259 : contenu du jeton de carol (decode) :
+  iss = http://192.168.190.141:8180/realms/portfolio
+  aud = portfolio-api
+  azp = portfolio-frontend
+  realm_access.roles = admin, developer, user
+
+Q260-Q261 : l'API (api/src/auth.js) verifie signature (JWKS), expiration, emetteur et audience, puis les roles.
+  Test reel : API lancee en local (port 3100) contre le Keycloak ci-dessus, keycloak/verifier.sh :
+
+  Utilisateur                  /api/me      /api/developer/info /api/admin/secret
+  sans jeton (attendu 401)     401          401                401
+  alice [user]                 200          403                403
+  bob [user,developer]         200          200                403
+  carol [user,dev,admin]       200          200                200
+  jeton falsifie (attendu 401) 401          401                401
+
+Limite honnete : verification faite avec l'API lancee sur la VM, pas encore deployee dans le cluster K3s.
+Tests unitaires : 42 reussis (dont 14 pour auth.js).

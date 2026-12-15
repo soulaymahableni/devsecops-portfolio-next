@@ -3083,7 +3083,7 @@ Même commande sur le même environnement (STAGING), avant puis après le déplo
 | 47 Progressive Delivery | 243-248 | ✅ Q243 à Q248 réalisées avec captures ; Q248 : feature flag OpenFeature implémenté et prouvé (activation sans redéploiement) |
 | 48 CloudNativePG | 249-252 | ✅ cluster `pg-demo` installé, sauvegarde vers le S3 de Floci réalisée (Q252) |
 | 49 Velero | 253-256 | ✅ installé, sauvegarde vers le S3 de Floci, suppression et restauration d'un namespace prouvées |
-| 50 Keycloak | 257-261 | ❌ non réalisé (démarche décrite) |
+| 50 Keycloak | 257-261 | ✅ réalisé (testé sur la VM, pas redéployé dans K3s) |
 | 51 Service Mesh | 262-265 | ✅ Linkerd installé, injection automatique et mTLS prouvés (Q263-Q264) ; comparaisons Q262 et Q265 rédigées |
 | 52 CI/CD avancée | 266-268 | ✅ OIDC expliqué et utilisé (provenance) ; runners ARC éphémères installés et job exécuté dans K3s |
 
@@ -3201,8 +3201,24 @@ Séparer les deux réduit le risque : on peut déployer souvent et en continu (l
 
 ![Q256 restauration terminée](docs/captures/activite9/q256-velero-restauration.png)
 
-## Section 50 : Keycloak (Q257 à Q261) : non réalisé
-Keycloak (environ 500 Mo d'image et plus de 700 Mo de RAM) ne tient pas dans la mémoire restante de la VM. La démarche prévue : un realm `portfolio`, un client OpenID Connect pour le frontend, les rôles `user`, `developer` et `admin`, la validation du jeton (signature, `aud`, `exp`) dans l'API Express et un contrôle de rôle sur une route (par exemple `403 Forbidden` pour un `user` sur une route `admin`).
+## Section 50 : Keycloak (Q257 à Q261) : réalisé
+**Q257-Q258 : Keycloak et le realm.** Keycloak 26.6.4 tourne dans un conteneur Docker (mode `start-dev`, port 8180, mémoire limitée à 1 Go). Le realm `portfolio` est importé depuis `keycloak/portfolio-realm.json` : rôles `user`, `developer`, `admin`, client public `portfolio-frontend` (avec un mapper qui ajoute l'audience `portfolio-api` au jeton), client `portfolio-api`, et trois utilisateurs de test (alice : user ; bob : user + developer ; carol : user + developer + admin). Le mot de passe de démonstration est saisi au démarrage par `keycloak/start.sh` : il n'est écrit dans aucun fichier du dépôt.
+
+**Q259 : le jeton.** Le jeton de carol contient `iss = http://192.168.190.141:8180/realms/portfolio`, `aud = portfolio-api` et `realm_access.roles = admin, developer, user` (capture `docs/captures/activite9/q259-jeton-carol.png`).
+
+**Q260-Q261 : validation dans l'API et contrôle de rôle.** `api/src/auth.js` vérifie la signature du jeton (clés publiques JWKS de Keycloak, bibliothèque `jose`), l'expiration, l'émetteur et l'audience, puis les rôles. Trois routes protégées : `/api/me` (jeton valide), `/api/developer/info` (rôle developer ou admin), `/api/admin/secret` (rôle admin). Résultat réel du script `keycloak/verifier.sh` :
+
+| Utilisateur | /api/me | /api/developer/info | /api/admin/secret |
+|---|---|---|---|
+| sans jeton | 401 | 401 | 401 |
+| alice (user) | 200 | 403 | 403 |
+| bob (user, developer) | 200 | 200 | 403 |
+| carol (admin) | 200 | 200 | 200 |
+| jeton falsifié | 401 | 401 | 401 |
+
+Capture : `docs/captures/activite9/q260-matrice-roles.png`. Détails dans `docs/resultats/q257-q261-keycloak.txt`. 14 tests unitaires (`api/tests/auth.test.js`) couvrent les cas de refus (mauvaise signature, jeton expiré, mauvaise audience, mauvais émetteur).
+
+**Limite honnête.** Le test a été fait avec l'API lancée sur la VM contre le Keycloak réel. L'API n'a pas été redéployée dans le cluster K3s avec cette configuration (limite de mémoire), et Keycloak tourne en mode développement (HTTP, base interne), ce qui ne convient pas à la production.
 
 ## Section 51 : Service Mesh (Q262 à Q265)
 
@@ -3287,6 +3303,6 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 | Section 47 : Progressive Delivery | 243-248 | ✅ Q243-Q248 faites ; Q248 : OpenFeature implémenté (flag `disponibilite-freelance`) |
 | Section 48 : CloudNativePG | 249-252 | ✅ cluster installé et sauvegarde S3 (Floci) prouvée |
 | Section 49 : Velero | 253-256 | ✅ sauvegarde, suppression et restauration prouvées |
-| Section 50 : Keycloak | 257-261 | ❌ non réalisé |
+| Section 50 : Keycloak | 257-261 | ✅ réalisé (testé sur la VM) |
 | Section 51 : Service Mesh | 262-265 | ✅ Linkerd installé, mTLS prouvé, comparaisons rédigées |
 | Section 52 : CI/CD avancée | 266-268 | ✅ OIDC (Q266) et runners ARC (Q267-Q268) prouvés |
