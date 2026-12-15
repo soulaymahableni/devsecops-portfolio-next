@@ -1,0 +1,15 @@
+Q267-Q268 - Runners ARC éphémères dans K3s (2026-12-15)
+
+Installation : helm arc (controller 0.15.1, ns arc-systems) + helm arc-runner-set (gha-runner-scale-set 0.15.1, ns arc-runners)
+Groupe de runners : k3s-runners, minRunners=0, maxRunners=1, conteneur non-root (UID 1001)
+Listener : k3s-runners-...-listener Running (arc-systems)
+Workflow : .github/workflows/arc-runner-test.yml (workflow_dispatch uniquement)
+
+Résultat du run ARC runner test #1 : Success, job runner-k3s en 8 s
+  Nom du pod runner : k3s-runners-runner-jt52k
+  Utilisateur : runner
+  Linux ... Ubuntu 24.04.5 LTS
+  Dans Kubernetes : 10.43.0.1
+
+Incident : téléchargement de l'image du runner interrompu (connection reset by peer) ;
+résolu par un pré-téléchargement avec crictl pull en boucle.
