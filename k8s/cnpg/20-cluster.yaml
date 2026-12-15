@@ -1,0 +1,37 @@
+# Q249-Q250 : cluster PostgreSQL géré par CloudNativePG (1 instance, laboratoire)
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg-demo
+  namespace: cnpg-demo
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+  # AppArmor de la VM refuse les signaux entre processus du pod (voir dmesg) :
+  # même réglage que celui du TP24, limité à ce cluster de laboratoire
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 26
+    runAsGroup: 26
+    fsGroup: 26
+    seccompProfile:
+      type: RuntimeDefault
+    appArmorProfile:
+      type: Unconfined
+  storage:
+    size: 1Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+  bootstrap:
+    initdb:
+      database: portfolio
+      owner: portfolio
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: floci-store

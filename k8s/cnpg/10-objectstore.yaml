@@ -1,0 +1,18 @@
+# Q252 : magasin d'objets S3 (Floci) pour les sauvegardes CloudNativePG
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: floci-store
+  namespace: cnpg-demo
+spec:
+  configuration:
+    destinationPath: s3://cnpg-backups/
+    endpointURL: http://192.168.190.141:4566
+    s3Credentials:
+      accessKeyId:
+        name: floci-s3
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: floci-s3
+        key: ACCESS_SECRET_KEY
+  retentionPolicy: "7d"

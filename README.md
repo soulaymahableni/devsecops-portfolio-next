@@ -3081,7 +3081,7 @@ Même commande sur le même environnement (STAGING), avant puis après le déplo
 | Section | Questions | État |
 |---|---|---|
 | 47 Progressive Delivery | 243-248 | ✅ Q243 à Q248 réalisées avec captures ; Q248 : feature flag OpenFeature implémenté et prouvé (activation sans redéploiement) |
-| 48 CloudNativePG | 249-252 | ⚠️ comparaison Q251 rédigée ; non installé |
+| 48 CloudNativePG | 249-252 | ✅ cluster `pg-demo` installé, sauvegarde vers le S3 de Floci réalisée (Q252) |
 | 49 Velero | 253-256 | ❌ non réalisé (démarche décrite) |
 | 50 Keycloak | 257-261 | ❌ non réalisé (démarche décrite) |
 | 51 Service Mesh | 262-265 | ⚠️ comparaisons Q262 et Q265 rédigées ; non installé |
@@ -3161,7 +3161,12 @@ Séparer les deux réduit le risque : on peut déployer souvent et en continu (l
 | Mises à jour | manuelles | mises à jour progressives gérées par l'opérateur |
 | Coût dans le laboratoire | faible | opérateur + au moins 2 pods PostgreSQL : trop lourd pour 5,4 Go |
 
-La sauvegarde vers un bucket S3 de Floci (Q252) n'a pas été réalisée.
+### Installation et sauvegarde (Q249 à Q252)
+- **Opérateur** : CloudNativePG et le plugin Barman Cloud (déjà installés par Helm, `cnpg-system`), `cert-manager` en prérequis.
+- **Cluster** : `k8s/cnpg/20-cluster.yaml`, namespace `cnpg-demo`, 1 instance PostgreSQL 18.7 (image minimale), volume de 1 Gio.
+- **Sauvegarde** : `k8s/cnpg/10-objectstore.yaml` (`ObjectStore` vers le bucket `cnpg-backups` de **Floci**, `http://192.168.190.141:4566`) et `k8s/cnpg/30-backup.yaml` (`Backup` en méthode `plugin`).
+- **Preuve** (`docs/resultats/q252-cnpg-backup.txt`) : `Cluster in healthy state`, `Backup pg-demo-backup-1 : completed`, et le bucket contient `pg-demo/base/.../data.tar` (copie complète) et les fichiers `wals/` (journal des transactions, base de la restauration à un instant donné).
+- **Incident résolu** : l'initialisation échouait (`failed to receive message: timeout`). Le noyau de la VM refusait les signaux entre processus du pod (`apparmor="DENIED" operation="signal"`, visible avec `dmesg`). Correction : `podSecurityContext.appArmorProfile: Unconfined` limité à ce cluster de laboratoire (même réglage que le TP24). Cette dérogation ne serait pas conservée en production. Par ailleurs, l'image `system` (volumineuse) était trop lente à télécharger ; l'image `minimal` est suffisante avec le plugin de sauvegarde.
 
 ## Section 49 : Velero (Q253 à Q256) : non réalisé
 La démarche prévue : installer Velero avec le plugin AWS pointé vers le bucket S3 de **Floci** (`s3Url` du laboratoire), sauvegarder le namespace (`velero backup create portfolio --include-namespaces portfolio-dev`), le supprimer volontairement (`kubectl delete namespace portfolio-dev`), puis restaurer (`velero restore create --from-backup portfolio`). Argo CD recréerait ensuite les objets : il faut donc **mettre l'application en pause** avant la suppression pour que la restauration Velero soit la seule actrice.
@@ -3227,7 +3232,7 @@ Les runners auto-hébergés dans Kubernetes (Actions Runner Controller, Q267-Q26
 | Section 45 : SLI, SLO, alertes et runbook | 234-237 | ✅ fait (sans Alertmanager) |
 | Section 46 : OWASP ZAP et k6 | 238-242 | ✅ fait (ZAP : 11 alertes avant, 8 après, aucune de niveau élevé ; k6 : seuils respectés) |
 | Section 47 : Progressive Delivery | 243-248 | ✅ Q243-Q248 faites ; Q248 : OpenFeature implémenté (flag `disponibilite-freelance`) |
-| Section 48 : CloudNativePG | 249-252 | ⚠️ comparaison rédigée, non installé |
+| Section 48 : CloudNativePG | 249-252 | ✅ cluster installé et sauvegarde S3 (Floci) prouvée |
 | Section 49 : Velero | 253-256 | ❌ non réalisé |
 | Section 50 : Keycloak | 257-261 | ❌ non réalisé |
 | Section 51 : Service Mesh | 262-265 | ⚠️ comparaisons rédigées, non installé |
