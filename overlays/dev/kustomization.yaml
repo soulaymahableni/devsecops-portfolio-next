@@ -27,3 +27,10 @@ patches:
       - op: replace
         path: /data/CORS_ORIGIN
         value: https://dev.portfolio.local
+  - target:
+      kind: ConfigMap
+      name: feature-flags
+    patch: |-
+      - op: replace
+        path: /data/flags.json
+        value: '{"disponibilite-freelance": true}'
