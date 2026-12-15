@@ -1,0 +1,10 @@
+Q263-Q264 - Linkerd et mTLS (2026-12-15)
+
+Installation : helm linkerd-crds + linkerd-control-plane 2026.12.3 (ns linkerd), certificats via cert-manager
+Plan de controle : destination 4/4, identity 2/2, proxy-injector 2/2 (Running)
+Namespace mesh-demo (linkerd.io/inject=enabled) : web 2/2, client 2/2 (proxy injecte automatiquement)
+
+Preuve mTLS (metriques du proxy du client) :
+  tcp_open_total{direction="outbound",peer="dst",authority="web.mesh-demo.svc.cluster.local",
+    target_port="8080",tls="true",
+    server_id="default.mesh-demo.serviceaccount.identity.linkerd.cluster.local",...}
