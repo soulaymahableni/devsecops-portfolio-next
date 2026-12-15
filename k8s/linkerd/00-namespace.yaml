@@ -1,0 +1,11 @@
+# Q262-Q263 : namespace du plan de contrôle Linkerd
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: linkerd
+  annotations:
+    linkerd.io/inject: disabled
+  labels:
+    linkerd.io/is-control-plane: "true"
+    config.linkerd.io/admission-webhooks: disabled
+    pod-security.kubernetes.io/enforce: privileged

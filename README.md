@@ -3084,7 +3084,7 @@ Même commande sur le même environnement (STAGING), avant puis après le déplo
 | 48 CloudNativePG | 249-252 | ✅ cluster `pg-demo` installé, sauvegarde vers le S3 de Floci réalisée (Q252) |
 | 49 Velero | 253-256 | ✅ installé, sauvegarde vers le S3 de Floci, suppression et restauration d'un namespace prouvées |
 | 50 Keycloak | 257-261 | ❌ non réalisé (démarche décrite) |
-| 51 Service Mesh | 262-265 | ⚠️ comparaisons Q262 et Q265 rédigées ; non installé |
+| 51 Service Mesh | 262-265 | ✅ Linkerd installé, injection automatique et mTLS prouvés (Q263-Q264) ; comparaisons Q262 et Q265 rédigées |
 | 52 CI/CD avancée | 266-268 | ✅ OIDC expliqué et utilisé (provenance) ; runners ARC éphémères installés et job exécuté dans K3s |
 
 ## Section 47 : Progressive Delivery (Q243 à Q248)
@@ -3212,10 +3212,19 @@ Keycloak (environ 500 Mo d'image et plus de 700 Mo de RAM) ne tient pas dans la 
 | Complexité | riche, nombreux objets (`VirtualService`, `DestinationRule`...) | plus simple, installation courte |
 | Poids | plus lourd (plan de contrôle et proxys Envoy) | plus léger (proxys en Rust) |
 | mTLS | à activer par `PeerAuthentication` | activé **par défaut** entre les pods injectés |
-| Pour ce laboratoire | trop gourmand en RAM | meilleur candidat, mais non installé |
+| Pour ce laboratoire | trop gourmand en RAM | **choisi et installé** (Q263) |
 
 ### Répartition de trafic et Canary d'Argo Rollouts (Q265)
 Une règle de maillage (`VirtualService` avec `weight: 90` et `weight: 10`) répartit les requêtes **entre deux versions déjà en place**, de façon précise (au pourcentage de requêtes), mais elle ne décide rien : c'est à une personne de changer les poids. Le **Canary d'Argo Rollouts** automatise la progression (10 → 25 → 50 → 100 %) et le **rollback** selon une analyse Prometheus ; sans maillage, il s'appuie sur le nombre de pods (la précision dépend des réplicas). Les deux se combinent : Argo Rollouts pilote les poids d'un `VirtualService` Istio.
+
+### Installation de Linkerd et mTLS (Q263 et Q264)
+
+- **Installation (Q263)** : Helm, charts `linkerd-edge/linkerd-crds` et `linkerd-edge/linkerd-control-plane` version 2026.12.3 ; manifests et valeurs dans `k8s/linkerd/`. Le plan de contrôle (`destination`, `identity`, `proxy-injector`) tourne dans le namespace `linkerd`.
+- **Certificats** : la chaîne de confiance est gérée par **cert-manager** (déjà présent) : une autorité racine (1 an) et un certificat d'émetteur de **48 h renouvelé automatiquement**. Aucune clé n'est manipulée ni stockée dans Git.
+- **Injection automatique** : le namespace de démonstration `mesh-demo` porte l'annotation `linkerd.io/inject: enabled` ; chaque pod (`web` et `client`) passe en **2/2** (l'application plus le proxy Linkerd) sans modifier les déploiements.
+- **Preuve du mTLS (Q264)** : le proxy du client expose `tcp_open_total{direction="outbound",authority="web.mesh-demo.svc.cluster.local",tls="true",server_id="default.mesh-demo.serviceaccount.identity.linkerd.cluster.local"}` : la connexion est chiffrée et l'identité du serveur est vérifiée par son certificat. Linkerd active le mTLS **par défaut**, sans configuration par service (contrairement à Istio, où il faut un `PeerAuthentication`).
+- Captures : ![Q263 Linkerd et injection](docs/captures/activite9/q263-linkerd-pods.png) ![Q264 mTLS tls=true](docs/captures/activite9/q264-mtls-tls-true.png)
+- **Limites** : l'extension d'observabilité `viz` (tableau de bord, `tap`) n'est pas installée pour économiser la RAM ; la preuve passe par les compteurs du proxy. Le serveur `whoami` n'ayant pas d'outil de lecture des métriques, seule la vue côté client est montrée. L'installation a aussi demandé de redémarrer K3s, dont la mémoire (3,5 Go) et le swap saturés ralentissaient toute la VM.
 
 ## Section 52 : CI/CD avancée (Q266 à Q268)
 
@@ -3279,5 +3288,5 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 | Section 48 : CloudNativePG | 249-252 | ✅ cluster installé et sauvegarde S3 (Floci) prouvée |
 | Section 49 : Velero | 253-256 | ✅ sauvegarde, suppression et restauration prouvées |
 | Section 50 : Keycloak | 257-261 | ❌ non réalisé |
-| Section 51 : Service Mesh | 262-265 | ⚠️ comparaisons rédigées, non installé |
+| Section 51 : Service Mesh | 262-265 | ✅ Linkerd installé, mTLS prouvé, comparaisons rédigées |
 | Section 52 : CI/CD avancée | 266-268 | ✅ OIDC (Q266) et runners ARC (Q267-Q268) prouvés |

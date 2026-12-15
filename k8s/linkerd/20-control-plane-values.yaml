@@ -1,0 +1,5 @@
+# Q262-Q263 : plan de contrôle Linkerd, certificat d'identité fourni par cert-manager
+installNamespace: false
+identity:
+  issuer:
+    scheme: kubernetes.io/tls
