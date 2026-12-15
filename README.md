@@ -3146,7 +3146,7 @@ Séparer les deux réduit le risque : on peut déployer souvent et en continu (l
 - **Code** : SDK `@openfeature/server-sdk` avec un fournisseur maison `FileFlagProvider` (`api/src/features.js`) qui lit le fichier `/etc/feature-flags/flags.json`, monté depuis le ConfigMap `feature-flags` (relecture toutes les secondes).
 - **Flag** : `disponibilite-freelance` (désactivé par défaut). Quand il est actif, `GET /api/profile` ajoute le champ `disponibilite`. `GET /api/features` liste l'état des flags.
 - **Activation** : `automation/feature-flag.sh <env> <on|off>` modifie uniquement le ConfigMap dans la branche `gitops` ; Argo CD synchronise, kubelet met à jour le fichier dans le pod.
-- **Preuve** (`docs/resultats/q248-openfeature.txt`, captures dans `docs/captures/activite9/`) : le même pod `api-9dd6b7ff7-d25dv` (aucun redémarrage supplémentaire, aucune nouvelle image) passe de `{"disponibilite-freelance":false}` à `{"disponibilite-freelance":true}` et le profil expose `"disponibilite":"Disponible pour missions freelance et stage PFE"`.
+- **Preuve** (`docs/resultats/q248-openfeature.txt`, captures dans `docs/captures/activite9/`) : le même pod `api-9dd6b7ff7-d25dv` (compteur de redémarrages inchangé entre les deux mesures, aucune nouvelle image ; captures `q248-01-avant-flag-false.png` et `q248-02-apres-flag-true.png`) passe de `{"disponibilite-freelance":false}` à `{"disponibilite-freelance":true}` et le profil expose `"disponibilite":"Disponible pour missions freelance et stage PFE"`.
 - **Conclusion** : le déploiement technique (image signée, promue par Argo CD) est séparé de l'activation fonctionnelle (flag). Staging et prod restent à `false`.
 
 
