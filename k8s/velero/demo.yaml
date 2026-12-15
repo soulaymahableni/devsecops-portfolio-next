@@ -30,8 +30,18 @@ spec:
       containers:
         - name: whoami
           image: traefik/whoami:v1.10.3
+          args: ["--port", "8080"]
           ports:
-            - containerPort: 80
+            - containerPort: 8080
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
           resources:
             requests:
               cpu: 10m
@@ -49,3 +59,4 @@ spec:
     app: whoami
   ports:
     - port: 80
+      targetPort: 8080

@@ -3176,6 +3176,7 @@ Séparer les deux réduit le risque : on peut déployer souvent et en continu (l
 - **Suppression (Q255)** : `kubectl delete namespace velero-demo` : le namespace n'existe plus (`NotFound`).
 - **Restauration (Q256)** : `k8s/velero/restore.yaml` (objet `Restore`) : phase `Completed`, le déploiement `whoami` redevient `1/1 Running`, le ConfigMap retrouve son texte. Un avertissement est normal : Velero n'écrase pas `kube-root-ca.crt`, recréé par Kubernetes.
 - Preuve détaillée : `docs/resultats/q253-q256-velero.txt`.
+- **Durcissement** : après la démonstration, `demo.yaml` a reçu un `securityContext` (non-root, `allowPrivilegeEscalation: false`, système de fichiers en lecture seule, port 8080) pour satisfaire les règles Semgrep du pipeline. La sauvegarde et la restauration ont été jouées avec la version précédente du manifeste ; le mécanisme prouvé est le même.
 - **Limite** : `snapshotVolumes: false` et pas d'agent de nœud ; seuls les objets Kubernetes sont sauvegardés, pas le contenu des volumes (la demo n'en a pas). Pour des volumes, il faudrait activer le plugin de sauvegarde de fichiers (`node-agent`).
 
 ## Section 50 : Keycloak (Q257 à Q261) : non réalisé
