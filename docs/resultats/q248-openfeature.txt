@@ -1,0 +1,16 @@
+Q248 - OpenFeature : preuve d'activation fonctionnelle sans redeploiement
+Date : 2026-12-15 (pod portfolio-dev/api-9dd6b7ff7-d25dv, image 1.6)
+
+AVANT (flag disponibilite-freelance = false)
+  GET /api/features -> {"disponibilite-freelance":false}
+  GET /api/profile  -> sans champ "disponibilite"
+
+ACTION : DRY_RUN=0 automation/feature-flag.sh dev on
+  -> commit sur la branche gitops (a96c3cc), Argo CD synchronise le ConfigMap feature-flags
+  -> kubelet met a jour /etc/feature-flags/flags.json dans le pod en cours
+
+APRES (meme pod, 5 redemarrages inchanges, aucun nouveau deploiement)
+  GET /api/features -> {"disponibilite-freelance":true}
+  GET /api/profile  -> "disponibilite":"Disponible pour missions freelance et stage PFE"
+
+Conclusion : deploiement technique (image) et activation fonctionnelle (flag) sont separes.
