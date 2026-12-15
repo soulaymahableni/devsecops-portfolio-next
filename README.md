@@ -3073,10 +3073,12 @@ Même commande sur le même environnement (STAGING), avant puis après le déplo
 
 # Activité 9 : sections 47 à 52 (Q243 à Q268)
 
-**État honnête.** La **section 47 (Progressive Delivery)** a été **réalisée pour de vrai** dans le laboratoire (Argo Rollouts, Blue/Green, Canary, analyse Prometheus, rollback automatique), avec captures. Les **sections 48 à 52** n'ont **pas** été déployées : les 5,4 Go de RAM de la VM, déjà presque saturés par K3s, Harbor, Argo CD, Prometheus et Kyverno (Kyverno est même tombé pendant la section 47, voir plus bas), ne laissent pas la place à CloudNativePG, Velero, Keycloak et Istio. Ce chapitre contient donc :
-- la section 47 réalisée, avec ses preuves ;
-- les **réponses de réflexion** (comparaisons, explications) qui ne demandent pas d'installation ;
-- la **démarche prévue** pour le reste, avec la limite réelle.
+**État honnête.** Les **sections 47 à 52 ont toutes été réalisées dans le laboratoire**, avec des preuves (captures et fichiers `docs/resultats/`). Les limites réelles sont les suivantes :
+- la VM n'a que 10 Go de RAM : K3s, Harbor, Argo CD, Prometheus, Kyverno, CloudNativePG, Velero, Linkerd et les runners ARC y tournent ensemble. Il a fallu arrêter les conteneurs de supervision (Grafana, Loki, Tempo, etc.) et redémarrer K3s plusieurs fois pour libérer de la mémoire ;
+- le service mesh réalisé est **Linkerd** (plus léger), pas Istio ; la comparaison avec Istio est rédigée (Q262, Q265) ;
+- **Keycloak** (section 50) a été testé avec un conteneur Docker en mode développement et l'API lancée sur la VM, pas redéployé dans K3s ;
+- les sauvegardes (CloudNativePG, Velero) visent le S3 émulé **Floci**, pas un vrai S3 AWS ;
+- les jetons et mots de passe de démonstration sont saisis à la main et ne sont jamais écrits dans le dépôt.
 
 | Section | Questions | État |
 |---|---|---|
