@@ -33,4 +33,4 @@ patches:
     patch: |-
       - op: replace
         path: /data/flags.json
-        value: '{"disponibilite-freelance": true}'
+        value: '{"disponibilite-freelance": false}'
