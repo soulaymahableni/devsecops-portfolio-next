@@ -1,0 +1,7 @@
+# Q267 : contrôleur Actions Runner Controller (ARC), namespace dédié arc-systems
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
