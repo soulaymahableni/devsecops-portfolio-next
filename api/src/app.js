@@ -8,6 +8,7 @@ const { observability, metricsHandler, withSpan } = require("./observability");
 const { publishContact, isEnabled } = require("./aws");
 const { profile, projects, skills } = require("./data/portfolio");
 const { flagEnabled, allFlags } = require("./features"); // Q248 : OpenFeature
+const { createAuth } = require("./auth"); // Q259-Q261 : Keycloak
 
 const app = express(); // nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage -- API JSON stateless, sans cookie ni session : CSRF non applicable
 
@@ -109,6 +110,17 @@ app.post("/api/contact", contactLimiter, async (req, res, next) => {
     next(err);
   }
 });
+
+// Q259-Q261 : routes protegees par jeton Keycloak, puis par role
+const { authenticate, requireRole } = createAuth();
+const authLimiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false });
+app.get("/api/me", authLimiter, authenticate, (req, res) => res.json(req.auth));
+app.get("/api/developer/info", authLimiter, authenticate, requireRole("developer", "admin"), (req, res) =>
+  res.json({ message: "Zone reservee aux developpeurs", utilisateur: req.auth.username }),
+);
+app.get("/api/admin/secret", authLimiter, authenticate, requireRole("admin"), (req, res) =>
+  res.json({ message: "Zone reservee aux administrateurs", utilisateur: req.auth.username }),
+);
 
 app.use((req, res) => res.status(404).json({ error: "Route introuvable" }));
 
