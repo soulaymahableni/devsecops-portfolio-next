@@ -15,7 +15,7 @@ images:
     digest: sha256:9bb63b80c11dd650859a35ad4d8e295d57de6aa7af82145a20b4c9a638cfc6e7
   - name: devsecops-api
     newName: 192.168.190.141:8085/portfolio/devsecops-api
-    digest: sha256:6d0774f1f659216f7f83a65dd1ab9cee6c942997921ed85a3ac63c9ba805a200
+    digest: sha256:445c1ca2ee6de73966466a4bc4ce05707e7bc33ad24bef7f0610bb2da8a77330
 patches:
   - target:
       kind: ConfigMap
