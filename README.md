@@ -3080,7 +3080,7 @@ Même commande sur le même environnement (STAGING), avant puis après le déplo
 
 | Section | Questions | État |
 |---|---|---|
-| 47 Progressive Delivery | 243-248 | ✅ Q243 à Q247 réalisées avec captures ; Q248 : explication rédigée, feature flag OpenFeature **non implémenté** |
+| 47 Progressive Delivery | 243-248 | ✅ Q243 à Q248 réalisées avec captures ; Q248 : feature flag OpenFeature implémenté et prouvé (activation sans redéploiement) |
 | 48 CloudNativePG | 249-252 | ⚠️ comparaison Q251 rédigée ; non installé |
 | 49 Velero | 253-256 | ❌ non réalisé (démarche décrite) |
 | 50 Keycloak | 257-261 | ❌ non réalisé (démarche décrite) |
@@ -3140,6 +3140,15 @@ Les pods des manifestes respectent les mêmes règles que le reste du dépôt (`
 - L'**activation fonctionnelle** rend une fonctionnalité visible aux utilisateurs. Avec un **feature flag** (OpenFeature), le code est déjà déployé mais « éteint » ; on l'allume par une valeur de configuration, pour un pourcentage d'utilisateurs ou un groupe, sans redéployer, et on l'éteint aussitôt en cas de problème.
 
 Séparer les deux réduit le risque : on peut déployer souvent et en continu (le code dormant ne change rien), puis décider **quand** et **pour qui** activer. L'OpenFeature est le standard ouvert qui évite de dépendre d'un fournisseur de flags. Il n'a pas été ajouté à l'API dans ce laboratoire.
+
+#### Implémentation et preuve (Q248)
+
+- **Code** : SDK `@openfeature/server-sdk` avec un fournisseur maison `FileFlagProvider` (`api/src/features.js`) qui lit le fichier `/etc/feature-flags/flags.json`, monté depuis le ConfigMap `feature-flags` (relecture toutes les secondes).
+- **Flag** : `disponibilite-freelance` (désactivé par défaut). Quand il est actif, `GET /api/profile` ajoute le champ `disponibilite`. `GET /api/features` liste l'état des flags.
+- **Activation** : `automation/feature-flag.sh <env> <on|off>` modifie uniquement le ConfigMap dans la branche `gitops` ; Argo CD synchronise, kubelet met à jour le fichier dans le pod.
+- **Preuve** (`docs/resultats/q248-openfeature.txt`, captures dans `docs/captures/activite9/`) : le même pod `api-9dd6b7ff7-d25dv` (aucun redémarrage supplémentaire, aucune nouvelle image) passe de `{"disponibilite-freelance":false}` à `{"disponibilite-freelance":true}` et le profil expose `"disponibilite":"Disponible pour missions freelance et stage PFE"`.
+- **Conclusion** : le déploiement technique (image signée, promue par Argo CD) est séparé de l'activation fonctionnelle (flag). Staging et prod restent à `false`.
+
 
 ## Section 48 : CloudNativePG (Q249 à Q252)
 
@@ -3217,7 +3226,7 @@ Les runners auto-hébergés dans Kubernetes (Actions Runner Controller, Q267-Q26
 | Section 44 : Loki et corrélation métriques, journaux, traces | 231-233 | ✅ fait |
 | Section 45 : SLI, SLO, alertes et runbook | 234-237 | ✅ fait (sans Alertmanager) |
 | Section 46 : OWASP ZAP et k6 | 238-242 | ✅ fait (ZAP : 11 alertes avant, 8 après, aucune de niveau élevé ; k6 : seuils respectés) |
-| Section 47 : Progressive Delivery | 243-248 | ✅ Q243-Q247 faites ; Q248 expliquée, OpenFeature non implémenté |
+| Section 47 : Progressive Delivery | 243-248 | ✅ Q243-Q248 faites ; Q248 : OpenFeature implémenté (flag `disponibilite-freelance`) |
 | Section 48 : CloudNativePG | 249-252 | ⚠️ comparaison rédigée, non installé |
 | Section 49 : Velero | 253-256 | ❌ non réalisé |
 | Section 50 : Keycloak | 257-261 | ❌ non réalisé |

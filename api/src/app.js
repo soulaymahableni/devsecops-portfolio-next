@@ -7,6 +7,7 @@ const prisma = require("./db");
 const { observability, metricsHandler, withSpan } = require("./observability");
 const { publishContact, isEnabled } = require("./aws");
 const { profile, projects, skills } = require("./data/portfolio");
+const { flagEnabled, allFlags } = require("./features"); // Q248 : OpenFeature
 
 const app = express(); // nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage -- API JSON stateless, sans cookie ni session : CSRF non applicable
 
@@ -27,7 +28,23 @@ app.get("/api/health", (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
-app.get("/api/profile", (req, res) => res.json(profile));
+// Q248 : la route existe toujours ; le champ "disponibilite" n'apparait que si le flag est allume
+app.get("/api/profile", async (req, res, next) => {
+  try {
+    const actif = await flagEnabled("disponibilite-freelance");
+    res.json(actif ? { ...profile, disponibilite: "Disponible pour missions freelance et stage PFE" } : profile);
+  } catch (err) {
+    next(err);
+  }
+});
+// Q248 : etat des flags (aucune donnee sensible), utile pour verifier une activation
+app.get("/api/features", async (req, res, next) => {
+  try {
+    res.json(await allFlags());
+  } catch (err) {
+    next(err);
+  }
+});
 app.get("/api/projects", (req, res) => res.json(projects));
 app.get("/api/projects/:slug", (req, res) => {
   const project = projects.find((p) => p.slug === req.params.slug);
