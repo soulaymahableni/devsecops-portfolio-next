@@ -1,0 +1,10 @@
+# Q256 : restauration du namespace velero-demo depuis la sauvegarde velero-demo-1
+apiVersion: velero.io/v1
+kind: Restore
+metadata:
+  name: velero-demo-restore-1
+  namespace: velero
+spec:
+  backupName: velero-demo-1
+  includedNamespaces:
+    - velero-demo

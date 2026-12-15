@@ -1,0 +1,12 @@
+# Q254 : sauvegarde du namespace velero-demo vers le S3 de Floci
+apiVersion: velero.io/v1
+kind: Backup
+metadata:
+  name: velero-demo-1
+  namespace: velero
+spec:
+  includedNamespaces:
+    - velero-demo
+  storageLocation: floci
+  snapshotVolumes: false
+  ttl: 168h0m0s

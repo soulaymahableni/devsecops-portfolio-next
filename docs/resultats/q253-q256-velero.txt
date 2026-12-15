@@ -1,0 +1,9 @@
+Q253-Q256 - Velero avec le S3 de Floci (2026-12-15)
+
+Q253 installation : helm velero 12.2.6 (Velero 1.18.2), BackupStorageLocation floci -> Available
+Q254 sauvegarde  : Backup velero-demo-1 -> Completed, 17 objets
+     bucket s3://velero/backups/velero-demo-1/velero-demo-1.tar.gz (6819 octets) + resource-list, logs, ...
+Q255 suppression : kubectl delete namespace velero-demo -> namespaces "velero-demo" not found
+Q256 restauration: Restore velero-demo-restore-1 -> Completed (1 avertissement : kube-root-ca.crt)
+     deployment whoami 1/1 Running, service whoami recree, ConfigMap message retrouve :
+     "Ce namespace doit survivre a sa suppression (Velero)"
