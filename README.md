@@ -3085,7 +3085,7 @@ Même commande sur le même environnement (STAGING), avant puis après le déplo
 | 49 Velero | 253-256 | ✅ installé, sauvegarde vers le S3 de Floci, suppression et restauration d'un namespace prouvées |
 | 50 Keycloak | 257-261 | ❌ non réalisé (démarche décrite) |
 | 51 Service Mesh | 262-265 | ⚠️ comparaisons Q262 et Q265 rédigées ; non installé |
-| 52 CI/CD avancée | 266-268 | ⚠️ explication Q266 rédigée ; non réalisé |
+| 52 CI/CD avancée | 266-268 | ✅ OIDC expliqué et utilisé (provenance) ; runners ARC éphémères installés et job exécuté dans K3s |
 
 ## Section 47 : Progressive Delivery (Q243 à Q248)
 
@@ -3202,7 +3202,14 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 
 **OIDC est pourtant utilisé dans ce dépôt** : le workflow `.github/workflows/provenance.yml` donne à son job la permission `id-token: write` et appelle `actions/attest-build-provenance`. GitHub émet un jeton OIDC valable quelques minutes ; Sigstore l'échange contre un certificat éphémère lié à l'identité du workflow (dépôt, branche, fichier) et signe l'attestation de l'image `ghcr.io/.../devsecops-api`. Aucune clé de signature n'est stockée dans les secrets, donc rien à faire fuiter ni à renouveler. Les permissions suivent le moindre privilège : `contents: read` par défaut pour tout le workflow, élargi seulement pour ce job (`packages`, `id-token`, `attestations`).
 
-Les runners auto-hébergés dans Kubernetes (Actions Runner Controller, Q267-Q268) seraient installés dans un **namespace dédié**, avec un `ServiceAccount` sans droit, des runners **éphémères** (un pod par job) et une `NetworkPolicy` restrictive. Non installé.
+### Runners éphémères dans Kubernetes avec ARC (Q267 et Q268)
+
+- **Installation (Q267)** : Actions Runner Controller en mode *runner scale set* (charts officiels `gha-runner-scale-set-controller` et `gha-runner-scale-set`, version 0.15.1), valeurs dans `k8s/arc/`. Le contrôleur est dans le namespace `arc-systems`, les runners dans un namespace dédié `arc-runners`. Le groupe `k3s-runners` démarre à **0 runner** (`minRunners: 0`, `maxRunners: 1`) : un pod éphémère est créé pour chaque job puis supprimé.
+- **Authentification** : jeton GitHub *fine-grained*, limité à ce seul dépôt (permission `Administration` en lecture/écriture, expiration 7 jours), saisi à la main dans un secret Kubernetes `arc-github-pat` : il n'est ni dans Git ni dans l'historique du terminal.
+- **Moindre privilège** : le conteneur du runner est non-root (UID 1001), sans élévation de privilèges et sans capacités (`securityContext`). Un contrôle Semgrep du pipeline l'a d'ailleurs exigé.
+- **Garde-fou** : le dépôt étant public, un runner auto-hébergé ne doit jamais exécuter le code d'une pull request d'un tiers. Le workflow `.github/workflows/arc-runner-test.yml` se lance donc **uniquement à la main** (`workflow_dispatch`), avec `permissions: contents: read`.
+- **Preuve (Q268)** : le run « ARC runner test » est en succès (8 s) ; son journal montre `Nom du pod runner : k3s-runners-runner-jt52k`, utilisateur `runner`, `Dans Kubernetes : 10.43.0.1`. Le pod a été créé à la demande puis supprimé à la fin du job. Détail : `docs/resultats/q267-q268-arc.txt`.
+- **Incident** : le premier téléchargement de l'image du runner (`ghcr.io/actions/actions-runner`, 450 Mo) a échoué plusieurs fois (`connection reset by peer`, réseau instable de la VM). L'image a été téléchargée en avance avec `crictl pull` dans une boucle de reprise ; le job en attente a alors été exécuté (d'où la durée totale de 1 h 34 min, dont 8 s d'exécution réelle).
 
 ---
 
@@ -3246,4 +3253,4 @@ Les runners auto-hébergés dans Kubernetes (Actions Runner Controller, Q267-Q26
 | Section 49 : Velero | 253-256 | ✅ sauvegarde, suppression et restauration prouvées |
 | Section 50 : Keycloak | 257-261 | ❌ non réalisé |
 | Section 51 : Service Mesh | 262-265 | ⚠️ comparaisons rédigées, non installé |
-| Section 52 : CI/CD avancée | 266-268 | ⚠️ explication rédigée, non réalisé |
+| Section 52 : CI/CD avancée | 266-268 | ✅ OIDC (Q266) et runners ARC (Q267-Q268) prouvés |
