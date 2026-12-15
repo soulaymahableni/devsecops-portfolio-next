@@ -14,3 +14,9 @@ APRES (meme pod, 5 redemarrages inchanges, aucun nouveau deploiement)
   GET /api/profile  -> "disponibilite":"Disponible pour missions freelance et stage PFE"
 
 Conclusion : deploiement technique (image) et activation fonctionnelle (flag) sont separes.
+
+Mesures horodatees (2e serie, memes commandes, meme pod, 8 redemarrages dans les deux cas)
+  11:31:58 UTC : /api/features -> false, profil sans "disponibilite"
+  11:37:05 UTC : /api/features -> true,  profil avec "disponibilite"
+Note : les 8 redemarrages du pod viennent de sondes de sante depassees quand la VM etait saturee
+(npm audit fix, builds) ; ils sont sans lien avec le flag.
