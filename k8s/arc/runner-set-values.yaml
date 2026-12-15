@@ -1,0 +1,26 @@
+# Q267 : groupe de runners éphémères (un pod par job), namespace dédié arc-runners
+githubConfigUrl: https://github.com/soulaymahableni/devsecops-portfolio-next
+githubConfigSecret: arc-github-pat
+runnerScaleSetName: k3s-runners
+minRunners: 0
+maxRunners: 1
+template:
+  spec:
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:latest
+        command: ["/home/runner/run.sh"]
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1001
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          seccompProfile:
+            type: RuntimeDefault
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 1Gi

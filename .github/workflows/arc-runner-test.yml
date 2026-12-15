@@ -1,0 +1,22 @@
+# Q268 : job exécuté sur un runner éphémère dans le K3s (ARC). Déclenchement manuel uniquement :
+# un runner auto-hébergé ne doit jamais exécuter le code d'une pull request venant d'un tiers.
+name: ARC runner test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner-k3s:
+    runs-on: k3s-runners
+    timeout-minutes: 10
+    steps:
+      - name: Où tourne ce job ?
+        run: |
+          echo "Nom du pod runner : $(hostname)"
+          echo "Utilisateur : $(whoami)"
+          uname -a
+          grep PRETTY_NAME /etc/os-release
+          echo "Dans Kubernetes : ${KUBERNETES_SERVICE_HOST:-non}"
