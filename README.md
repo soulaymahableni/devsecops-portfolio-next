@@ -3150,6 +3150,12 @@ Séparer les deux réduit le risque : on peut déployer souvent et en continu (l
 - **Conclusion** : le déploiement technique (image signée, promue par Argo CD) est séparé de l'activation fonctionnelle (flag). Staging et prod restent à `false`.
 
 
+**Captures Q248** :
+
+![Q248 avant : flag à false](docs/captures/activite9/q248-01-avant-flag-false.png)
+
+![Q248 après : flag à true, même pod](docs/captures/activite9/q248-02-apres-flag-true.png)
+
 ## Section 48 : CloudNativePG (Q249 à Q252)
 
 ### Comparaison (Q251)
@@ -3168,6 +3174,12 @@ Séparer les deux réduit le risque : on peut déployer souvent et en continu (l
 - **Preuve** (`docs/resultats/q252-cnpg-backup.txt`) : `Cluster in healthy state`, `Backup pg-demo-backup-1 : completed`, et le bucket contient `pg-demo/base/.../data.tar` (copie complète) et les fichiers `wals/` (journal des transactions, base de la restauration à un instant donné).
 - **Incident résolu** : l'initialisation échouait (`failed to receive message: timeout`). Le noyau de la VM refusait les signaux entre processus du pod (`apparmor="DENIED" operation="signal"`, visible avec `dmesg`). Correction : `podSecurityContext.appArmorProfile: Unconfined` limité à ce cluster de laboratoire (même réglage que le TP24). Cette dérogation ne serait pas conservée en production. Par ailleurs, l'image `system` (volumineuse) était trop lente à télécharger ; l'image `minimal` est suffisante avec le plugin de sauvegarde.
 
+**Captures Q249 à Q252** :
+
+![Q249-Q250 cluster en bonne santé](docs/captures/activite9/q249-cnpg-cluster-healthy.png)
+
+![Q252 sauvegarde terminée et fichiers dans le S3 de Floci](docs/captures/activite9/q252-backup-completed-s3.png)
+
 ## Section 49 : Velero (Q253 à Q256)
 
 - **Installation (Q253)** : Helm, chart `vmware-tanzu/velero` 12.2.6 (Velero 1.18.2) avec le plugin `velero-plugin-for-aws` ; valeurs dans `k8s/velero/values.yaml`. Le lieu de stockage `floci` (bucket `velero`, `s3Url` du S3 de Floci, `s3ForcePathStyle`) est en phase `Available`. Les identifiants (`test`) sont dans un secret créé hors de Git.
@@ -3178,6 +3190,16 @@ Séparer les deux réduit le risque : on peut déployer souvent et en continu (l
 - Preuve détaillée : `docs/resultats/q253-q256-velero.txt`.
 - **Durcissement** : après la démonstration, `demo.yaml` a reçu un `securityContext` (non-root, `allowPrivilegeEscalation: false`, système de fichiers en lecture seule, port 8080) pour satisfaire les règles Semgrep du pipeline. La sauvegarde et la restauration ont été jouées avec la version précédente du manifeste ; le mécanisme prouvé est le même.
 - **Limite** : `snapshotVolumes: false` et pas d'agent de nœud ; seuls les objets Kubernetes sont sauvegardés, pas le contenu des volumes (la demo n'en a pas). Pour des volumes, il faudrait activer le plugin de sauvegarde de fichiers (`node-agent`).
+
+**Captures Q253 à Q256** :
+
+![Q253 Velero installé, stockage Available](docs/captures/activite9/q253-velero-installe.png)
+
+![Q253-Q254 Velero et sauvegarde](docs/captures/activite9/q253-velero-installe1.png)
+
+![Q255 namespace supprimé](docs/captures/activite9/q255-namespace-supprime.png)
+
+![Q256 restauration terminée](docs/captures/activite9/q256-velero-restauration.png)
 
 ## Section 50 : Keycloak (Q257 à Q261) : non réalisé
 Keycloak (environ 500 Mo d'image et plus de 700 Mo de RAM) ne tient pas dans la mémoire restante de la VM. La démarche prévue : un realm `portfolio`, un client OpenID Connect pour le frontend, les rôles `user`, `developer` et `admin`, la validation du jeton (signature, `aud`, `exp`) dans l'API Express et un contrôle de rôle sur une route (par exemple `403 Forbidden` pour un `user` sur une route `admin`).
@@ -3210,6 +3232,11 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 - **Garde-fou** : le dépôt étant public, un runner auto-hébergé ne doit jamais exécuter le code d'une pull request d'un tiers. Le workflow `.github/workflows/arc-runner-test.yml` se lance donc **uniquement à la main** (`workflow_dispatch`), avec `permissions: contents: read`.
 - **Preuve (Q268)** : le run « ARC runner test » est en succès (8 s) ; son journal montre `Nom du pod runner : k3s-runners-runner-jt52k`, utilisateur `runner`, `Dans Kubernetes : 10.43.0.1`. Le pod a été créé à la demande puis supprimé à la fin du job. Détail : `docs/resultats/q267-q268-arc.txt`.
 - **Incident** : le premier téléchargement de l'image du runner (`ghcr.io/actions/actions-runner`, 450 Mo) a échoué plusieurs fois (`connection reset by peer`, réseau instable de la VM). L'image a été téléchargée en avance avec `crictl pull` dans une boucle de reprise ; le job en attente a alors été exécuté (d'où la durée totale de 1 h 34 min, dont 8 s d'exécution réelle).
+
+**Capture Q268** :
+
+![Q268 job exécuté dans un pod runner du K3s](docs/captures/activite9/q268-job-dans-k3s.png)
+
 
 ---
 
