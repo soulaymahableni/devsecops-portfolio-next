@@ -3082,7 +3082,7 @@ Même commande sur le même environnement (STAGING), avant puis après le déplo
 |---|---|---|
 | 47 Progressive Delivery | 243-248 | ✅ Q243 à Q248 réalisées avec captures ; Q248 : feature flag OpenFeature implémenté et prouvé (activation sans redéploiement) |
 | 48 CloudNativePG | 249-252 | ✅ cluster `pg-demo` installé, sauvegarde vers le S3 de Floci réalisée (Q252) |
-| 49 Velero | 253-256 | ❌ non réalisé (démarche décrite) |
+| 49 Velero | 253-256 | ✅ installé, sauvegarde vers le S3 de Floci, suppression et restauration d'un namespace prouvées |
 | 50 Keycloak | 257-261 | ❌ non réalisé (démarche décrite) |
 | 51 Service Mesh | 262-265 | ⚠️ comparaisons Q262 et Q265 rédigées ; non installé |
 | 52 CI/CD avancée | 266-268 | ⚠️ explication Q266 rédigée ; non réalisé |
@@ -3168,8 +3168,15 @@ Séparer les deux réduit le risque : on peut déployer souvent et en continu (l
 - **Preuve** (`docs/resultats/q252-cnpg-backup.txt`) : `Cluster in healthy state`, `Backup pg-demo-backup-1 : completed`, et le bucket contient `pg-demo/base/.../data.tar` (copie complète) et les fichiers `wals/` (journal des transactions, base de la restauration à un instant donné).
 - **Incident résolu** : l'initialisation échouait (`failed to receive message: timeout`). Le noyau de la VM refusait les signaux entre processus du pod (`apparmor="DENIED" operation="signal"`, visible avec `dmesg`). Correction : `podSecurityContext.appArmorProfile: Unconfined` limité à ce cluster de laboratoire (même réglage que le TP24). Cette dérogation ne serait pas conservée en production. Par ailleurs, l'image `system` (volumineuse) était trop lente à télécharger ; l'image `minimal` est suffisante avec le plugin de sauvegarde.
 
-## Section 49 : Velero (Q253 à Q256) : non réalisé
-La démarche prévue : installer Velero avec le plugin AWS pointé vers le bucket S3 de **Floci** (`s3Url` du laboratoire), sauvegarder le namespace (`velero backup create portfolio --include-namespaces portfolio-dev`), le supprimer volontairement (`kubectl delete namespace portfolio-dev`), puis restaurer (`velero restore create --from-backup portfolio`). Argo CD recréerait ensuite les objets : il faut donc **mettre l'application en pause** avant la suppression pour que la restauration Velero soit la seule actrice.
+## Section 49 : Velero (Q253 à Q256)
+
+- **Installation (Q253)** : Helm, chart `vmware-tanzu/velero` 12.2.6 (Velero 1.18.2) avec le plugin `velero-plugin-for-aws` ; valeurs dans `k8s/velero/values.yaml`. Le lieu de stockage `floci` (bucket `velero`, `s3Url` du S3 de Floci, `s3ForcePathStyle`) est en phase `Available`. Les identifiants (`test`) sont dans un secret créé hors de Git.
+- **Application de démonstration** : namespace `velero-demo` (`k8s/velero/demo.yaml` : un Deployment `whoami`, un Service, un ConfigMap `message`). Choix volontaire : on n'a pas supprimé `portfolio-dev`, que gère Argo CD (qui l'aurait recréé en concurrence avec la restauration).
+- **Sauvegarde (Q254)** : `k8s/velero/backup.yaml` (objet `Backup` `velero-demo-1`) : phase `Completed`, 17 objets, archive `backups/velero-demo-1/velero-demo-1.tar.gz` visible dans le bucket de Floci.
+- **Suppression (Q255)** : `kubectl delete namespace velero-demo` : le namespace n'existe plus (`NotFound`).
+- **Restauration (Q256)** : `k8s/velero/restore.yaml` (objet `Restore`) : phase `Completed`, le déploiement `whoami` redevient `1/1 Running`, le ConfigMap retrouve son texte. Un avertissement est normal : Velero n'écrase pas `kube-root-ca.crt`, recréé par Kubernetes.
+- Preuve détaillée : `docs/resultats/q253-q256-velero.txt`.
+- **Limite** : `snapshotVolumes: false` et pas d'agent de nœud ; seuls les objets Kubernetes sont sauvegardés, pas le contenu des volumes (la demo n'en a pas). Pour des volumes, il faudrait activer le plugin de sauvegarde de fichiers (`node-agent`).
 
 ## Section 50 : Keycloak (Q257 à Q261) : non réalisé
 Keycloak (environ 500 Mo d'image et plus de 700 Mo de RAM) ne tient pas dans la mémoire restante de la VM. La démarche prévue : un realm `portfolio`, un client OpenID Connect pour le frontend, les rôles `user`, `developer` et `admin`, la validation du jeton (signature, `aud`, `exp`) dans l'API Express et un contrôle de rôle sur une route (par exemple `403 Forbidden` pour un `user` sur une route `admin`).
@@ -3233,7 +3240,7 @@ Les runners auto-hébergés dans Kubernetes (Actions Runner Controller, Q267-Q26
 | Section 46 : OWASP ZAP et k6 | 238-242 | ✅ fait (ZAP : 11 alertes avant, 8 après, aucune de niveau élevé ; k6 : seuils respectés) |
 | Section 47 : Progressive Delivery | 243-248 | ✅ Q243-Q248 faites ; Q248 : OpenFeature implémenté (flag `disponibilite-freelance`) |
 | Section 48 : CloudNativePG | 249-252 | ✅ cluster installé et sauvegarde S3 (Floci) prouvée |
-| Section 49 : Velero | 253-256 | ❌ non réalisé |
+| Section 49 : Velero | 253-256 | ✅ sauvegarde, suppression et restauration prouvées |
 | Section 50 : Keycloak | 257-261 | ❌ non réalisé |
 | Section 51 : Service Mesh | 262-265 | ⚠️ comparaisons rédigées, non installé |
 | Section 52 : CI/CD avancée | 266-268 | ⚠️ explication rédigée, non réalisé |

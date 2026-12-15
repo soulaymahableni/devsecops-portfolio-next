@@ -1,0 +1,32 @@
+# Q253 : Velero (sauvegarde de namespaces) vers le S3 de Floci
+image:
+  repository: velero/velero
+configuration:
+  backupStorageLocation:
+    - name: floci
+      provider: aws
+      bucket: velero
+      default: true
+      config:
+        region: us-east-1
+        s3ForcePathStyle: "true"
+        s3Url: http://192.168.190.141:4566
+  volumeSnapshotLocation: []
+credentials:
+  useSecret: true
+  existingSecret: velero-floci
+snapshotsEnabled: false
+deployNodeAgent: false
+initContainers:
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:v1.13.1
+    imagePullPolicy: IfNotPresent
+    volumeMounts:
+      - mountPath: /target
+        name: plugins
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 384Mi
