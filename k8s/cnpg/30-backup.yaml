@@ -1,0 +1,12 @@
+# Q252 : sauvegarde à la demande vers le S3 de Floci
+apiVersion: postgresql.cnpg.io/v1
+kind: Backup
+metadata:
+  name: pg-demo-backup-1
+  namespace: cnpg-demo
+spec:
+  method: plugin
+  cluster:
+    name: pg-demo
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

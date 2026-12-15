@@ -1,0 +1,13 @@
+Q249-Q252 - CloudNativePG : cluster et sauvegarde vers le S3 de Floci (2026-12-15)
+
+Cluster : pg-demo (namespace cnpg-demo) -> Cluster in healthy state, pod pg-demo-1 2/2 Running
+Donnees de test : table preuve (2 lignes) creee avant la sauvegarde
+Backup : pg-demo-backup-1, methode plugin (barman-cloud), phase completed
+
+Contenu du bucket s3://cnpg-backups/ (Floci) :
+  pg-demo/base/20261215T121206/backup.info        1429 octets
+  pg-demo/base/20261215T121206/data.tar           33904640 octets
+  pg-demo/wals/0000000100000000/000000010000000000000001 .. 000000010000000000000004 (16 Mio chacun)
+
+Incident : AppArmor refusait les signaux entre processus du pod (dmesg). Correction par
+podSecurityContext.appArmorProfile=Unconfined sur ce seul cluster de laboratoire.
