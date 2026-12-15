@@ -25,6 +25,10 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      volumes:
+        - name: feature-flags
+          configMap:
+            name: feature-flags
       containers:
         - name: api
           image: devsecops-api:1.0
@@ -36,6 +40,8 @@ spec:
           ports:
             - containerPort: 4000
           env:
+            - name: FEATURE_FLAGS_FILE
+              value: /etc/feature-flags/flags.json
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: "http://192.168.190.141:4318"
             - name: DEPLOY_ENV
@@ -98,6 +104,10 @@ spec:
             periodSeconds: 20
             timeoutSeconds: 3
             failureThreshold: 3
+          volumeMounts:
+            - name: feature-flags
+              mountPath: /etc/feature-flags
+              readOnly: true
           # Q159 : ressources
           resources:
             requests:
