@@ -1,6 +1,7 @@
 // Q259-Q261 : validation du jeton (signature, emetteur, audience, expiration) et controle des roles
 jest.mock("../src/db", () => ({ message: { create: jest.fn() } }));
 const express = require("express");
+const rateLimit = require("express-rate-limit");
 const request = require("supertest");
 const { generateKeyPair, SignJWT } = require("jose");
 const { createAuth } = require("../src/auth");
@@ -25,6 +26,7 @@ beforeAll(async () => {
   autreCle = await generateKeyPair("RS256");
   const { authenticate, requireRole } = createAuth({ key: cles.publicKey, issuer: ISSUER, audience: AUDIENCE });
   app = express();
+  app.use(rateLimit({ windowMs: 60 * 1000, limit: 1000, standardHeaders: true, legacyHeaders: false }));
   app.get("/me", authenticate, (req, res) => res.json(req.auth));
   app.get("/dev", authenticate, requireRole("developer", "admin"), (req, res) => res.json({ ok: true }));
   app.get("/admin", authenticate, requireRole("admin"), (req, res) => res.json({ ok: true }));
