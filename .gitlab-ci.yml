@@ -1,0 +1,50 @@
+# Q269 : une partie du pipeline CI DevSecOps (.github/workflows/ci.yml) reproduite avec GitLab CI/CD.
+stages:
+  - test
+  - security
+
+default:
+  image: node:22
+  interruptible: true
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .npm/
+
+tests-api:
+  stage: test
+  script:
+    - cd api
+    - npm ci
+    - npx prisma generate
+    - npm test
+
+tests-frontend:
+  stage: test
+  script:
+    - npm ci
+    - npm test
+
+secrets:
+  stage: security
+  image:
+    name: zricethezav/gitleaks:latest
+    entrypoint: [""]
+  script:
+    - gitleaks detect --source "$CI_PROJECT_DIR" --no-git --redact --exit-code 1
+
+sast:
+  stage: security
+  image: semgrep/semgrep:latest
+  script:
+    - semgrep scan --config auto --error --exclude node_modules --exclude .next .
+
+dependencies:
+  stage: security
+  script:
+    - npm audit --audit-level=critical
+    - cd api && npm audit --audit-level=critical
