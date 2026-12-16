@@ -34,3 +34,20 @@ patches:
       - op: replace
         path: /data/flags.json
         value: '{"disponibilite-freelance": true}'
+  - target:
+      kind: Deployment
+      name: api
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: api
+      spec:
+        template:
+          spec:
+            containers:
+              - name: api
+                env:
+                  - name: POSTGRES_HOST
+                    value: postgres-inexistant
+                    valueFrom: null
