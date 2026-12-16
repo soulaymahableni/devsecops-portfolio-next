@@ -1,0 +1,29 @@
+# Q298 : OpenCost branche sur le Prometheus du cluster (kube-prometheus-stack).
+opencost:
+  exporter:
+    defaultClusterId: k3s-lab
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+  prometheus:
+    internal:
+      enabled: true
+      serviceName: kps-kube-prometheus-stack-prometheus
+      namespaceName: monitoring
+      port: 9090
+  ui:
+    enabled: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
+  metrics:
+    serviceMonitor:
+      enabled: false

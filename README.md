@@ -3305,6 +3305,34 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 
 **Limites honnêtes.** (1) Une fusion dans `main` n'est pas un déploiement en production : le déploiement réel passe ensuite par la branche `gitops` et Argo CD. (2) Le Change Failure Rate repose sur les noms de branches et de commits, ce qui est une approximation. (3) Le MTTR est estimé ; une mesure réelle (détection puis rétablissement) est faite lors de l'exercice d'incident de la section 62. (4) Projet à une seule personne : les chiffres décrivent ce laboratoire, pas une équipe.
 
+## Section 60 : FinOps (Q297 à Q301)
+
+**Q297 : demandé contre consommé.** Le script `finops/rapport.py` compare, pour chaque conteneur du cluster, le CPU et la RAM demandés (`requests`) avec ce que `kubectl top` mesure. Résultat complet : `docs/resultats/q297-requests-vs-usage.csv`.
+
+| Mesure avant optimisation (76 conteneurs) | Demandé | Utilisé |
+|---|---|---|
+| CPU | 3 275 m | 309 m (9 % de la demande) |
+| RAM | 5 196 Mi | 4 283 Mi (82 % de la demande) |
+| Conteneurs sans aucune request | 33 | |
+
+**Q298 : OpenCost.** OpenCost 1.121.5 est installé par Helm dans le namespace `opencost` (`k8s/opencost/values.yaml`), branché sur le Prometheus du cluster. Coûts par namespace sur 2 jours (script `finops/opencost.py`) : `monitoring` 0,041 USD, `portfolio-prod` 0,030, `tp24` 0,021, `portfolio-dev` 0,020, `portfolio` 0,018, total 0,204 USD, avec une efficacité CPU proche de 0 % presque partout. OpenCost est ensuite remis à zéro réplica (`kubectl scale`) pour alléger la VM : il se relance en remettant 1 réplica.
+
+**Q299 : workloads surdimensionnés.** Les plus gros écarts : `tempo`, `loki` et les `pg` de `tp24` (256 Mi demandés pour 46 à 95 Mi utilisés), et surtout les composants du Portfolio : `postgres` (128 Mi pour 18 Mi), `frontend` (128 Mi pour 31 Mi) et `api`, tous avec 100 m de CPU demandés pour 1 à 7 m utilisés.
+
+**Q300 : optimisation.** Le script `finops/optimiser.py` ne modifie que les `requests` (jamais les limites, donc aucun risque de crash mémoire), à la fois dans `kustomize/base` et dans la branche `gitops` déployée par Argo CD : frontend 100 m / 128 Mi vers 10 m / 64 Mi, postgres 100 m / 128 Mi vers 20 m / 64 Mi, api 100 m vers 20 m (RAM inchangée).
+
+**Q301 : comparaison avant et après (workloads du Portfolio uniquement, 15 conteneurs).** Coût estimé sur les requests avec un tarif de référence de 0,031 USD par coeur-heure et 0,0042 USD par Gio-heure.
+
+| | CPU demandé | RAM demandée | Coût mensuel estimé |
+|---|---|---|---|
+| Avant | 1 425 m | 1 856 Mi | 37,80 USD |
+| Après | 505 m | 1 408 Mi | 15,64 USD |
+| Variation | -65 % | -24 % | **-59 %** |
+
+Détail par composant : frontend 500 m / 640 Mi vers 140 m / 384 Mi ; postgres 400 m / 512 Mi vers 160 m / 320 Mi ; api 525 m / 704 Mi vers 205 m / 704 Mi (`docs/resultats/q300-apres-optimisation.csv`).
+
+**Limites honnêtes.** (1) Le coût est une estimation sur un tarif cloud de référence : le laboratoire tourne sur une VM sans facture réelle. (2) Sur l'ensemble du cluster, le CPU demandé passe de 3 275 m à 2 225 m, mais cette baisse mélange l'optimisation et la mise à zéro de démos des sections 48, 49, 51, 52 et 60 pour libérer de la mémoire : seul le tableau du Portfolio mesure l'effet de l'optimisation seule. (3) La mesure « après » a été prise juste après une forte instabilité de la VM (CPU saturé, K3s redémarré), donc la consommation relevée est plus haute que d'habitude. (4) Les 33 conteneurs sans aucune request restent à traiter : c'est une mauvaise pratique, car le scheduler ne peut pas les placer correctement.
+
 # Avancement général
 
 | Partie | Questions | État |
