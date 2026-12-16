@@ -1,0 +1,31 @@
+== Etape 1 : quel environnement ? kubectl get pods -A -l app=api
+portfolio-dev api-6b585d6d67-2x5rp 1/1 Running
+portfolio-dev api-6cc4d5c6d7-bc9sm 0/1 CrashLoopBackOff
+portfolio-prod api-665bfb575f-6t8rt 1/1 Running
+portfolio-prod api-665bfb575f-k5g25 1/1 Running
+portfolio-staging api-766c848797-f99lf 1/1 Running
+portfolio api-7c87585bbd-86w5h 1/1 Running
+
+== Etape 2 : etat du pod (api-6cc4d5c6d7-bc9sm)
+    State:          Waiting
+      Reason:       CrashLoopBackOff
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    1
+    Restart Count:  5
+
+== Etape 3 : journaux
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "portfolio", schema "public" at "postgres-inexistant:5432"
+
+Error: P1001: Can't reach database server at `postgres-inexistant:5432`
+
+Please make sure your database server is running at `postgres-inexistant:5432`.
+
+== Etape 4 : base de donnees
+postgres-97b98d889-wcvnq 1/1 Running
+
+== Etape 5 : dernier changement (branche gitops)
+dc181da feat(dev): promotion api - hote de base de donnees modifie (INCIDENT VOLONTAIRE Q307)
+ec8c5c7 perf(finops): requests CPU/RAM reduites d'apres les mesures reelles (Q300)
+e0d6c0a feat(flags): disponibilite-freelance=true en dev

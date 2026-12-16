@@ -1,0 +1,28 @@
+# Q308 : alertes sur l'API du Portfolio (tous les environnements portfolio*), a partir de kube-state-metrics.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: portfolio-api
+  namespace: monitoring
+  labels:
+    release: kps
+spec:
+  groups:
+    - name: portfolio-api
+      rules:
+        - alert: PortfolioApiIndisponible
+          expr: kube_deployment_status_replicas_unavailable{namespace=~"portfolio.*", deployment="api"} > 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "API du Portfolio : {{ $value }} replica(s) indisponible(s) dans {{ $labels.namespace }}"
+            runbook_url: https://github.com/soulaymahableni/devsecops-portfolio-next/blob/main/docs/runbooks/api-indisponible.md
+        - alert: PortfolioApiRedemarrages
+          expr: increase(kube_pod_container_status_restarts_total{namespace=~"portfolio.*", container="api"}[10m]) > 2
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "API du Portfolio : redemarrages en boucle dans {{ $labels.namespace }} ({{ $labels.pod }})"
+            runbook_url: https://github.com/soulaymahableni/devsecops-portfolio-next/blob/main/docs/runbooks/api-indisponible.md
