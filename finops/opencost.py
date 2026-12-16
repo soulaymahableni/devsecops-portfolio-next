@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # Q298 : couts par namespace estimes par OpenCost (API locale via port-forward sur 9003).
-import sys, json, urllib.request
+import sys, json, http.client
 fenetre = sys.argv[1] if len(sys.argv) > 1 else "2d"
-url = "http://127.0.0.1:9003/allocation/compute?window=" + fenetre + "&aggregate=namespace&accumulate=true"
-d = json.load(urllib.request.urlopen(url, timeout=30))
+conn = http.client.HTTPConnection("127.0.0.1", 9003, timeout=30)
+conn.request("GET", "/allocation/compute?window=" + fenetre + "&aggregate=namespace&accumulate=true")
+d = json.loads(conn.getresponse().read())
 data = d.get("data") or []
 if not data:
     sys.exit("pas de donnees : " + json.dumps(d)[:300])
