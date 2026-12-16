@@ -3267,6 +3267,25 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 
 ---
 
+# Activité 10 : sections 53 à 62 (Q269 à Q311)
+
+## Section 53 : GitLab CI/CD (Q269 à Q270)
+
+**Q269 : pipeline reproduit.** Le fichier `.gitlab-ci.yml` reproduit 5 jobs du pipeline GitHub Actions `ci.yml` : `tests-api`, `tests-frontend`, `secrets` (Gitleaks), `sast` (Semgrep) et `dependencies` (npm audit), répartis en deux étapes (`test` puis `security`). **Limite honnête** : le fichier a été écrit et sa syntaxe YAML vérifiée, mais il n'a pas été exécuté sur un runner GitLab (le dépôt est sur GitHub).
+
+**Q270 : comparaison Jenkins, GitHub Actions et GitLab CI/CD.**
+
+| Critère | Jenkins | GitHub Actions | GitLab CI/CD |
+|---|---|---|---|
+| Configuration | `Jenkinsfile` (Groovy) ou jobs configurés dans l'interface | Workflows YAML dans `.github/workflows/` | Un seul `.gitlab-ci.yml`, avec étapes (`stages`) et modèles (`include`) |
+| Runners | Contrôleur et agents à installer et à maintenir soi-même | Runners hébergés par GitHub, ou auto-hébergés (ici ARC dans K3s) | GitLab Runner partagé ou auto-hébergé, exécuteurs Docker ou Kubernetes |
+| Secrets | Magasin de credentials Jenkins (via plugins) | Secrets et variables GitHub, authentification OIDC vers les clouds | Variables CI/CD masquées et protégées, intégration possible avec Vault |
+| Sécurité | Dépend beaucoup des plugins : grande surface d'attaque, mises à jour fréquentes | Actions tierces à épingler par SHA (fait ici), permissions minimales du `GITHUB_TOKEN` | Modèles de sécurité fournis (SAST, détection de secrets, dépendances) ; les fonctions avancées dépendent de l'offre |
+| Maintenance | Élevée : serveur, Java, plugins, sauvegardes | Faible avec les runners hébergés ; moyenne en auto-hébergé | Faible en SaaS ; moyenne en auto-hébergé |
+| Intégration Git | Par webhooks et plugins, indépendant de la forge | Native avec GitHub (PR, checks obligatoires, Dependabot) | Native avec GitLab (merge requests, registre, environnements) |
+
+**Conclusion.** Jenkins est le plus flexible mais le plus coûteux à maintenir ; GitHub Actions est le plus simple quand le code est déjà sur GitHub (notre cas) ; GitLab CI/CD offre la plateforme la plus intégrée (code, CI, registre, sécurité) au sein d'un seul outil.
+
 # Avancement général
 
 | Partie | Questions | État |
