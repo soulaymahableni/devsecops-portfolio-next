@@ -3286,6 +3286,25 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 
 **Conclusion.** Jenkins est le plus flexible mais le plus coûteux à maintenir ; GitHub Actions est le plus simple quand le code est déjà sur GitHub (notre cas) ; GitLab CI/CD offre la plateforme la plus intégrée (code, CI, registre, sécurité) au sein d'un seul outil.
 
+## Section 59 : DORA Metrics (Q295 à Q296)
+
+**Q295 : mesure.** Le script `dora/calcul.py` calcule les quatre métriques DORA à partir de l'historique Git réel du dépôt (Pull Requests fusionnées dans `main`, du 03/11/2026 au 16/12/2026). Résultat brut : `docs/resultats/q295-dora.json`.
+
+| Métrique DORA | Valeur mesurée | Comment elle est calculée |
+|---|---|---|
+| Deployment Frequency | **5,7 par semaine** (35 PR fusionnées en 43 jours) | nombre de PR fusionnées dans `main` rapporté à la durée |
+| Lead Time for Changes | **0,2 h en médiane** (11,8 h en moyenne) | du premier commit de la branche à la fusion de la PR |
+| Change Failure Rate | **17,1 %** (6 PR correctives sur 35) | PR dont la branche ou un commit commence par `fix` ou `revert` |
+| Mean Time to Recovery | **4,3 h en médiane (approximation)** | délai de livraison des PR correctives |
+
+**Lecture.** La médiane très basse du délai de livraison montre que la plupart des changements sont petits et passent vite les 10 checks ; la moyenne plus haute vient de quelques PR longues (par exemple l'installation des runners ARC, dont le téléchargement d'image a pris plus d'une heure). Il y a eu des semaines sans fusion (W48 à W50), consacrées au défi freelance.
+
+**Q296 : tableau de bord.** Le script génère `docs/dora/index.html` (quatre indicateurs, PR par semaine, dernières PR) : capture `docs/captures/activite10/q296-dora-dashboard.png`.
+
+![Tableau de bord DORA](docs/captures/activite10/q296-dora-dashboard.png)
+
+**Limites honnêtes.** (1) Une fusion dans `main` n'est pas un déploiement en production : le déploiement réel passe ensuite par la branche `gitops` et Argo CD. (2) Le Change Failure Rate repose sur les noms de branches et de commits, ce qui est une approximation. (3) Le MTTR est estimé ; une mesure réelle (détection puis rétablissement) est faite lors de l'exercice d'incident de la section 62. (4) Projet à une seule personne : les chiffres décrivent ce laboratoire, pas une équipe.
+
 # Avancement général
 
 | Partie | Questions | État |
