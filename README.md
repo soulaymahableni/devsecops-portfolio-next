@@ -3286,6 +3286,27 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 
 **Conclusion.** Jenkins est le plus flexible mais le plus coûteux à maintenir ; GitHub Actions est le plus simple quand le code est déjà sur GitHub (notre cas) ; GitLab CI/CD offre la plateforme la plus intégrée (code, CI, registre, sécurité) au sein d'un seul outil.
 
+
+## Section 54 : Flux CD (Q271 à Q273)
+
+**Installation et configuration.** Flux 2.10.0 est installé dans le namespace `flux-system` (4 contrôleurs : source, kustomize, helm, notification ; `flux check` : « all checks passed »). Il suit le dépôt `tp20-flux` (installation faite lors d'un TP précédent, dépôt séparé de celui-ci) : une source Git (`k8s/flux/gitrepository.yaml`, interrogée chaque minute, accès par clé SSH) et une Kustomization `apps-dev` (`k8s/flux/kustomization-apps-dev.yaml`) qui applique le dossier `./apps/dev` avec `prune: true`. L'application `whoami` (namespace `whoami-flux`, 2 replicas) est déployée ainsi.
+
+**Preuve GitOps : correction d'une dérive.** J'ai passé `whoami` de 2 à 4 replicas à la main, alors que Git en déclare 2. Flux a ramené le Deployment à 2 replicas : `docs/resultats/q272-flux-derive.txt`.
+
+**Flux CD et Argo CD.**
+
+| Critère | Flux CD | Argo CD (utilisé pour le portfolio) |
+|---|---|---|
+| Modèle | Ensemble de contrôleurs, chacun avec ses ressources (`GitRepository`, `Kustomization`, `HelmRelease`) | Un serveur avec la ressource `Application` (et `ApplicationSet`) |
+| Interface | Pas d'interface web native, tout passe par `kubectl` et la CLI `flux` | Interface web très complète |
+| Principe | Pull : le cluster lit Git | Pull : le cluster lit Git |
+| Plusieurs environnements | Une Kustomization par environnement | `ApplicationSet` (dev, staging, prod dans ce projet) |
+
+**Limites (à dire honnêtement).**
+- Flux n'a pas été installé pendant cette séance : il existait déjà depuis le TP20 et suit un autre dépôt que celui du portfolio.
+- Le test de dérive a été perturbé par la surcharge de la VM : les contrôleurs Flux ont été redémarrés par Kubernetes, et la correction a eu lieu après leur retour (entre 13:05 et 13:12 UTC). Le délai exact de correction n'a donc pas été mesuré. Avec un intervalle d'une minute et une VM saine, elle se produit en général en moins de deux minutes.
+- Au début, `apps-dev` était en erreur car Kyverno n'avait plus de pod disponible (webhook sans endpoint) ; il est revenu `READY True` après une réconciliation forcée.
+
 ## Section 59 : DORA Metrics (Q295 à Q296)
 
 **Q295 : mesure.** Le script `dora/calcul.py` calcule les quatre métriques DORA à partir de l'historique Git réel du dépôt (Pull Requests fusionnées dans `main`, du 03/11/2026 au 16/12/2026). Résultat brut : `docs/resultats/q295-dora.json`.
