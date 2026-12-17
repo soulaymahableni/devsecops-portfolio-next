@@ -1,0 +1,29 @@
+Chaos Engineering avec Chaos Mesh - namespace portfolio-dev - 2026-12-17 (heures UTC)
+
+Q303 Experience 1 : PodChaos pod-kill (k8s/chaos-mesh/experiences/10-tuer-pod-api.yaml)
+  Application 12:08:57, pod api-6b585d6d67-2x5rp supprime vers 12:09:15.
+  Nouveau pod api-6b585d6d67-tjr22 cree 12:10:01, Running 12:11:33, pret (1/1) vers 12:12:40.
+  Dev n'a qu'un seul replica : interruption reelle d'environ 3 min 25 s.
+  Alerte PortfolioApiIndisponible : 12:11 a 12:12 (environ 2 min apres la panne).
+
+Q304 Experience 2 : NetworkChaos delay 500 ms (20-latence-api.yaml), appliquee 12:19:48
+  Requetes depuis le frontend vers api:4000/api/health (HTTP 200 a chaque fois)
+  Avant   : 171, 180, 233 ms
+  Pendant : 1149, 1151, 1187, 1223, 1261 ms (environ +1 s : 500 ms a l'aller et 500 ms au retour)
+  Apres   : 234 et 271 ms
+
+Q305 Experience 3 : PodChaos pod-failure 2 min (30-indisponibilite-api.yaml), debut 12:22:42
+  API en HTTP 200 jusqu'a 12:23:28, ECONNREFUSED 12:23:42, puis ECONNRESET.
+  Pod 0/1 des 12:24:12, API de nouveau en 200 a 12:26:01, pod 1/1 a 12:26:28.
+  Indisponibilite environ 2 min 20 s, retablissement automatique.
+
+Q306 Verification dans la supervision
+  Prometheus (alertes) :
+    PortfolioApiIndisponible : 12:11 a 12:12 (exp. 1) et 12:25 a 12:26 (exp. 3)
+    PortfolioApiRedemarrages : 12:27 a 12:35 (redemarrages du conteneur apres pod-failure)
+  Loki : 3 pods de portfolio-dev avec des lignes de journal sur 40 min
+    api-6b585d6d67-2x5rp (pod tue) 85 lignes, api-6b585d6d67-tjr22 (remplacant) 252 lignes,
+    api-bluegreen-5fb9fd454d-47jr9 166 lignes
+  Tempo : 0 trace de plus de 800 ms trouvee (l'API de dev n'envoie pas de traces) :
+    la latence a ete mesuree par des requetes directes, pas par Tempo.
+  Grafana : pas de capture realisee (VM trop chargee) ; les donnees ont ete lues via les API.

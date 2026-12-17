@@ -3333,6 +3333,26 @@ Détail par composant : frontend 500 m / 640 Mi vers 140 m / 384 Mi ; postgres 4
 
 **Limites honnêtes.** (1) Le coût est une estimation sur un tarif cloud de référence : le laboratoire tourne sur une VM sans facture réelle. (2) Sur l'ensemble du cluster, le CPU demandé passe de 3 275 m à 2 225 m, mais cette baisse mélange l'optimisation et la mise à zéro de démos des sections 48, 49, 51, 52 et 60 pour libérer de la mémoire : seul le tableau du Portfolio mesure l'effet de l'optimisation seule. (3) La mesure « après » a été prise juste après une forte instabilité de la VM (CPU saturé, K3s redémarré), donc la consommation relevée est plus haute que d'habitude. (4) Les 33 conteneurs sans aucune request restent à traiter : c'est une mauvaise pratique, car le scheduler ne peut pas les placer correctement.
 
+
+## Section 61 : Chaos Engineering avec Chaos Mesh (Q302 à Q306)
+
+**Installation (Q302).** Chaos Mesh est installé avec Helm dans le namespace `chaos-mesh`, avec `k8s/chaos-mesh/values.yaml` (runtime containerd de K3s, tableau de bord et serveur DNS désactivés pour économiser la mémoire). Pour éviter tout accident, seul le namespace `portfolio-dev` est autorisé (`chaos-mesh.org/inject=enabled`) : `portfolio-staging` et `portfolio-prod` sont protégés. Les trois expériences sont dans `k8s/chaos-mesh/experiences/`.
+
+| Expérience | Fichier | Résultat mesuré (2026-12-17, UTC) |
+|---|---|---|
+| Q303 : tuer un pod de l'API (`pod-kill`) | `10-tuer-pod-api.yaml` | Pod supprimé à 12:09:15, remplaçant prêt vers 12:12:40 : environ 3 min 25 s d'interruption. L'alerte `PortfolioApiIndisponible` a sonné à 12:11. |
+| Q304 : latence réseau de 500 ms (`NetworkChaos`) | `20-latence-api.yaml` | Temps de réponse de `/api/health` : 171 à 233 ms avant, 1149 à 1261 ms pendant (environ +1 s : 500 ms à l'aller et au retour), 234 à 271 ms après. |
+| Q305 : indisponibilité de 2 minutes (`pod-failure`) | `30-indisponibilite-api.yaml` | API en erreur (ECONNREFUSED puis ECONNRESET) de 12:23:42 à 12:26:01 : environ 2 min 20 s, rétablissement automatique. |
+
+**Vérification (Q306).** Prometheus a déclenché `PortfolioApiIndisponible` (12:11 à 12:12 et 12:25 à 12:26) et `PortfolioApiRedemarrages` (12:27 à 12:35). Loki a collecté les journaux du pod tué et de son remplaçant. Tempo n'a trouvé aucune trace lente, car l'API de `dev` n'envoie pas de traces : la latence a été mesurée par des requêtes directes. Résultats détaillés : `docs/resultats/q302-q306-chaos.txt`.
+
+**Ce que l'on apprend.** Avec un seul replica en `dev`, tuer un pod coupe réellement le service : en production, il faut au moins 2 replicas (et un PodDisruptionBudget) pour absorber ce cas. L'alerte met environ 2 minutes à se déclencher (délai `for: 1m` plus le temps de collecte). Le retour à la normale est automatique, car Kubernetes recrée le pod.
+
+**Limites (à dire honnêtement).**
+- La VM étant surchargée, les webhooks de Chaos Mesh dépassaient le délai par défaut de 5 s : leur `timeoutSeconds` a été porté à 30 s directement dans le cluster (changement non versionné dans Git).
+- Les expériences n'ont été lancées que sur `portfolio-dev`, jamais en staging ni en production.
+- Pas de capture Grafana : les données ont été lues via les API de Prometheus, Loki et Tempo.
+
 ## Section 62 : Gestion d'incident (Q307 à Q311)
 
 Exercice réel sur l'environnement `portfolio-dev`, avec les alertes, le runbook et le rollback GitOps du projet (détails : `docs/resultats/q307-q311-incident.txt`).

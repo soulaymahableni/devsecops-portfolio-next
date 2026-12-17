@@ -1,0 +1,25 @@
+# Q302 : Chaos Mesh minimal pour K3s (containerd). Les experiences ne sont permises que dans les namespaces annotes.
+controllerManager:
+  replicaCount: 1
+  enableFilterNamespace: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 96Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+chaosDaemon:
+  runtime: containerd
+  socketPath: /run/k3s/containerd/containerd.sock
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+dashboard:
+  create: false
+dnsServer:
+  create: false

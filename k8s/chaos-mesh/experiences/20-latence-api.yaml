@@ -1,0 +1,18 @@
+# Q304 : ajoute 500 ms de latence reseau (sortie) sur le pod de l'API pendant 2 minutes.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: latence-api
+  namespace: portfolio-dev
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces: [portfolio-dev]
+    labelSelectors:
+      app: api
+  delay:
+    latency: "500ms"
+    jitter: "50ms"
+    correlation: "50"
+  duration: "2m"
