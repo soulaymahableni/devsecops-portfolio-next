@@ -1,0 +1,13 @@
+# Q303 : supprime le pod de l'API (une seule fois) ; Kubernetes doit le recreer.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: tuer-pod-api
+  namespace: portfolio-dev
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [portfolio-dev]
+    labelSelectors:
+      app: api

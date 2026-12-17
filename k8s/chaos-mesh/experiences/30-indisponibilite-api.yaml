@@ -1,0 +1,14 @@
+# Q305 : rend le pod de l'API indisponible pendant 2 minutes (pod-failure).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: indisponibilite-api
+  namespace: portfolio-dev
+spec:
+  action: pod-failure
+  mode: all
+  duration: "2m"
+  selector:
+    namespaces: [portfolio-dev]
+    labelSelectors:
+      app: api
