@@ -1,0 +1,14 @@
+# Source Git suivie par Flux (depot tp20-flux, authentification par cle SSH deposee dans le secret flux-system, non versionne)
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  ref:
+    branch: main
+  secretRef:
+    name: flux-system
+  timeout: 60s
+  url: ssh://git@github.com/soulaymahableni/tp20-flux.git

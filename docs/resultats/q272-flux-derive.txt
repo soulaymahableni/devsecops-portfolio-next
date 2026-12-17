@@ -1,0 +1,20 @@
+== Avant : replicas (Git dit 2)
+2
+== Derive manuelle : scale a 4
+deployment.apps/whoami scaled
+4
+== Reconciliation Flux
+◎ waiting for Kustomization reconciliation
+✗ Get "https://127.0.0.1:6443/apis/kustomize.toolkit.fluxcd.io/v1/namespaces/flux-system/kustomizations/apps-dev": context deadline exceeded
+== Apres : replicas
+4
+== Etat Flux
+NAMESPACE  	NAME       	REVISION          	SUSPENDED	READY  	MESSAGE                              
+flux-system	apps-dev   	main@sha1:212fd854	False    	Unknown	Reconciliation in progress          	
+flux-system	flux-system	main@sha1:212fd854	False    	True   	Applied revision: main@sha1:212fd854	
+
+== Suite (13:12 UTC) : apres le redemarrage des 4 controleurs Flux (VM surchargee)
+replicas whoami : 2
+NAMESPACE  	NAME       	REVISION          	SUSPENDED	READY	MESSAGE                              
+flux-system	apps-dev   	main@sha1:212fd854	False    	True 	Applied revision: main@sha1:212fd854	
+flux-system	flux-system	main@sha1:212fd854	False    	True 	Applied revision: main@sha1:212fd854	
