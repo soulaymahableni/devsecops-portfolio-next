@@ -1,0 +1,38 @@
+# API de plateforme : une WebApplication = un Deployment + un Service + un bucket S3
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: webapplications.platform.example.org
+spec:
+  scope: Namespaced
+  group: platform.example.org
+  names:
+    kind: WebApplication
+    plural: webapplications
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                image:
+                  type: string
+                  description: Image Docker de l'application
+                replicas:
+                  type: integer
+                  default: 1
+                bucketName:
+                  type: string
+                  description: Nom du bucket S3 associe
+              required:
+                - image
+            status:
+              type: object
+              properties:
+                bucketArn:
+                  type: string

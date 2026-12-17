@@ -1,0 +1,89 @@
+# Une WebApplication compose : un Deployment, un Service et un bucket S3
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: webapplication
+spec:
+  compositeTypeRef:
+    apiVersion: platform.example.org/v1alpha1
+    kind: WebApplication
+  mode: Pipeline
+  pipeline:
+    - step: patch-and-transform
+      functionRef:
+        name: function-patch-and-transform
+      input:
+        apiVersion: pt.fn.crossplane.io/v1beta1
+        kind: Resources
+        resources:
+          - name: deployment
+            base:
+              apiVersion: apps/v1
+              kind: Deployment
+              spec:
+                replicas: 1
+                selector:
+                  matchLabels:
+                    app: webapp
+                template:
+                  metadata:
+                    labels:
+                      app: webapp
+                  spec:
+                    securityContext:
+                      runAsNonRoot: true
+                      runAsUser: 101
+                      seccompProfile:
+                        type: RuntimeDefault
+                    containers:
+                      - name: web
+                        image: nginxinc/nginx-unprivileged
+                        ports:
+                          - containerPort: 8080
+                        securityContext:
+                          allowPrivilegeEscalation: false
+                          readOnlyRootFilesystem: true
+                          capabilities:
+                            drop: ["ALL"]
+                        volumeMounts:
+                          - name: tmp
+                            mountPath: /tmp
+                    volumes:
+                      - name: tmp
+                        emptyDir: {}
+            patches:
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.image
+                toFieldPath: spec.template.spec.containers[0].image
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.replicas
+                toFieldPath: spec.replicas
+              - type: FromCompositeFieldPath
+                fromFieldPath: metadata.name
+                toFieldPath: spec.selector.matchLabels.app
+              - type: FromCompositeFieldPath
+                fromFieldPath: metadata.name
+                toFieldPath: spec.template.metadata.labels.app
+          - name: service
+            base:
+              apiVersion: v1
+              kind: Service
+              spec:
+                ports:
+                  - port: 80
+                    targetPort: 8080
+            patches:
+              - type: FromCompositeFieldPath
+                fromFieldPath: metadata.name
+                toFieldPath: spec.selector.app
+          - name: bucket
+            base:
+              apiVersion: s3.aws.m.upbound.io/v1beta1
+              kind: Bucket
+              spec:
+                forProvider:
+                  region: us-east-1
+            patches:
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.bucketName
+                toFieldPath: metadata.annotations[crossplane.io/external-name]

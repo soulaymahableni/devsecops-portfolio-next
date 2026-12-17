@@ -1,0 +1,2 @@
+NAME                                   ESTABLISHED   OFFERED   AGE
+webapplications.platform.example.org   True                    6m35s

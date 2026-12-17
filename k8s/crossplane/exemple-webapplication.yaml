@@ -1,0 +1,10 @@
+# Exemple d'utilisation de l'API de plateforme (a appliquer une fois le fournisseur AWS sain)
+apiVersion: platform.example.org/v1alpha1
+kind: WebApplication
+metadata:
+  name: demo-web
+  namespace: default
+spec:
+  image: nginxinc/nginx-unprivileged:1.27
+  replicas: 1
+  bucketName: demo-web-assets

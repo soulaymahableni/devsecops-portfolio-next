@@ -1,0 +1,18 @@
+Etat reel de Crossplane le 2026-12-17 (UTC)
+== Composition
+NAME             XR-KIND          XR-APIVERSION                   AGE
+webapplication   WebApplication   platform.example.org/v1alpha1   62m
+== Fonction et fournisseurs
+NAME                                     INSTALLED   HEALTHY   PACKAGE                                                            
+crossplane-contrib-provider-aws-s3       False       False     xpkg.crossplane.io/crossplane-contrib/provider-aws-s3:v2.0.0       
+crossplane-contrib-provider-family-aws   True        False     xpkg.crossplane.io/crossplane-contrib/provider-family-aws:v2.10.0  
+Unable to connect to the server: net/http: request canceled (Client.Timeout exceeded while awaiting headers)
+== Pods
+NAME                                                              READY   STATUS              RESTARTS       A
+crossplane-6f476b9b69-n2gbl                                       1/1     Running             23 (39m ago)   7
+crossplane-contrib-provider-aws-s3-9d235a714411-b7557d5d7-pl588   0/1     ContainerCreating   0              3
+crossplane-contrib-provider-family-aws-e6a0d3870e5b-564cddjnnjj   1/1     Running             1 (57m ago)    7
+crossplane-rbac-manager-6bd5c467bd-766fc                          1/1     Running             32 (28m ago)   7
+function-patch-and-transform-2656df90e52f-769d754bd6-nxbwf        1/1     Running             0              3
+== Charge VM
+ 20:43:50 up 16:18,  2 users,  load average: 17,12, 18,89, 20,06
