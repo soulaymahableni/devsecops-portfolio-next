@@ -1,0 +1,9 @@
+Q307-Q311 - Gestion d'incident (heures UTC, 16/12/2026)
+Alertes : k8s/monitoring/alertes-portfolio-api.yaml (PortfolioApiIndisponible, PortfolioApiRedemarrages)
+19:55:48 commit fautif dc181da pousse sur gitops (POSTGRES_HOST=postgres-inexistant)
+19:58:41 nouveau pod en Error | 19:59:26 alerte pending | 20:00:07 PortfolioApiIndisponible firing | 20:00:49 PortfolioApiRedemarrages firing
+Diagnostic (runbook) : docs/resultats/q309-diagnostic.txt -> P1001 Can't reach database server at postgres-inexistant:5432
+20:08:40 rollback : git revert a58c800 pousse sur gitops
+20:11:29 mauvais pod supprime, PortfolioApiIndisponible inactive
+Duree totale 15 min 41 s ; detection 4 min 19 s apres le commit ; aucun impact utilisateur (l'ancien pod est reste Running).
+Post-mortem : docs/postmortems/2026-12-16-api-dev-hote-base-de-donnees.md

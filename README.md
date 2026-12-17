@@ -3303,7 +3303,7 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 
 ![Tableau de bord DORA](docs/captures/activite10/q296-dora-dashboard.png)
 
-**Limites honnêtes.** (1) Une fusion dans `main` n'est pas un déploiement en production : le déploiement réel passe ensuite par la branche `gitops` et Argo CD. (2) Le Change Failure Rate repose sur les noms de branches et de commits, ce qui est une approximation. (3) Le MTTR est estimé ; une mesure réelle (détection puis rétablissement) est faite lors de l'exercice d'incident de la section 62. (4) Projet à une seule personne : les chiffres décrivent ce laboratoire, pas une équipe.
+**Limites honnêtes.** (1) Une fusion dans `main` n'est pas un déploiement en production : le déploiement réel passe ensuite par la branche `gitops` et Argo CD. (2) Le Change Failure Rate repose sur les noms de branches et de commits, ce qui est une approximation. (3) Le MTTR est estimé ; la mesure réelle de l'incident de la section 62 est de 15 min 41 s (0,26 h), à comparer à cette approximation. (4) Projet à une seule personne : les chiffres décrivent ce laboratoire, pas une équipe.
 
 ## Section 60 : FinOps (Q297 à Q301)
 
@@ -3332,6 +3332,21 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 Détail par composant : frontend 500 m / 640 Mi vers 140 m / 384 Mi ; postgres 400 m / 512 Mi vers 160 m / 320 Mi ; api 525 m / 704 Mi vers 205 m / 704 Mi (`docs/resultats/q300-apres-optimisation.csv`).
 
 **Limites honnêtes.** (1) Le coût est une estimation sur un tarif cloud de référence : le laboratoire tourne sur une VM sans facture réelle. (2) Sur l'ensemble du cluster, le CPU demandé passe de 3 275 m à 2 225 m, mais cette baisse mélange l'optimisation et la mise à zéro de démos des sections 48, 49, 51, 52 et 60 pour libérer de la mémoire : seul le tableau du Portfolio mesure l'effet de l'optimisation seule. (3) La mesure « après » a été prise juste après une forte instabilité de la VM (CPU saturé, K3s redémarré), donc la consommation relevée est plus haute que d'habitude. (4) Les 33 conteneurs sans aucune request restent à traiter : c'est une mauvaise pratique, car le scheduler ne peut pas les placer correctement.
+
+## Section 62 : Gestion d'incident (Q307 à Q311)
+
+Exercice réel sur l'environnement `portfolio-dev`, avec les alertes, le runbook et le rollback GitOps du projet (détails : `docs/resultats/q307-q311-incident.txt`).
+
+- **Q307 : panne volontaire.** Un commit sur la branche `gitops` remplace l'hôte de la base de données de l'API par une valeur inexistante : le nouveau pod plante au démarrage.
+- **Q308 : détection.** Une alerte dédiée (`k8s/monitoring/alertes-portfolio-api.yaml`, avec lien vers le runbook) passe en `firing` 4 min 19 s après le commit (environ 3 minutes d'attente d'Argo CD + 1 minute de condition). Capture : `docs/captures/activite10/q308-alerte-firing.png`.
+
+![Alertes dans Alertmanager](docs/captures/activite10/q308-alerte-firing.png)
+
+- **Q309 : diagnostic.** Les cinq étapes du runbook `docs/runbooks/api-indisponible.md` donnent la cause exacte dans les journaux (`P1001: Can't reach database server at postgres-inexistant:5432`) et désignent le commit fautif (`docs/resultats/q309-diagnostic.txt`).
+- **Q310 : rollback.** `git revert` du commit de promotion sur `gitops` ; Argo CD redéploie la configuration saine ; l'alerte repasse à `inactive` 2 min 49 s après le push du revert.
+- **Q311 : post-mortem.** `docs/postmortems/2026-12-16-api-dev-hote-base-de-donnees.md` (incident, impact, cause, détection, résolution, actions préventives).
+
+**Temps de rétablissement mesuré : 15 min 41 s** (0,26 h), à comparer à l'approximation de 4,3 h de la section 59. **Impact utilisateur nul** : la mise à jour progressive de Kubernetes a gardé l'ancien pod en service. **Limites honnêtes** : l'incident est provoqué, donc le temps de réaction inclut mes pauses entre commandes ; la détection dépend de l'intervalle d'interrogation d'Argo CD ; les actions préventives marquées « à faire » dans le post-mortem ne sont pas encore réalisées.
 
 # Avancement général
 
