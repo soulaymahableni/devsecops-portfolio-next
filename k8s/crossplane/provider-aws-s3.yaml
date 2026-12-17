@@ -9,8 +9,12 @@ spec:
       selector: {}
       template:
         spec:
+          securityContext:
+            runAsNonRoot: true
           containers:
             - name: package-runtime
+              securityContext:
+                allowPrivilegeEscalation: false
               resources:
                 requests:
                   cpu: 20m
