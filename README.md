@@ -3307,6 +3307,31 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 - Le test de dérive a été perturbé par la surcharge de la VM : les contrôleurs Flux ont été redémarrés par Kubernetes, et la correction a eu lieu après leur retour (entre 13:05 et 13:12 UTC). Le délai exact de correction n'a donc pas été mesuré. Avec un intervalle d'une minute et une VM saine, elle se produit en général en moins de deux minutes.
 - Au début, `apps-dev` était en erreur car Kyverno n'avait plus de pod disponible (webhook sans endpoint) ; il est revenu `READY True` après une réconciliation forcée.
 
+
+## Section 56 : Crossplane (Q278 à Q284)
+
+**Ce qui a été réalisé.**
+- Crossplane 2.5.0 est installé avec Helm (`k8s/crossplane/values.yaml`, limites de mémoire réduites). La liste de ses CRD est dans `docs/resultats/q278-crossplane-crd.txt`.
+- Une API de plateforme `WebApplication` est définie par un XRD (`k8s/crossplane/xrd-webapplication.yaml`) : elle prend une image, un nombre de replicas et un nom de bucket. Le XRD est bien établi (`ESTABLISHED True`, `docs/resultats/q280-xrd.txt`).
+- Une Composition (`k8s/crossplane/composition-webapplication.yaml`, en mode pipeline avec `function-patch-and-transform`) décrit ce qu'une `WebApplication` crée : un Deployment, un Service et un bucket S3. Elle est appliquée dans le cluster. Un exemple d'utilisation est écrit dans `k8s/crossplane/exemple-webapplication.yaml`.
+
+**Ce qui n'a pas pu être fait (à dire honnêtement).**
+- Le fournisseur AWS S3 n'a **jamais été en bonne santé** sur cette VM. Il n'y a donc eu ni bucket créé sur `floci`, ni `kubectl get managed` à montrer, et l'exemple `WebApplication` n'a **pas été appliqué**.
+- Premier essai : le paquet officiel d'Upbound (`provider-aws-s3:v2.0.0`) a refusé de démarrer, car il n'est compatible qu'avec Upbound Crossplane (UXP) (« bootcheck failed »). Je l'ai remplacé par le paquet communautaire `crossplane-contrib`.
+- Deuxième essai : avec le paquet communautaire, la VM, déjà saturée (charge supérieure à 30), n'a pas réussi à télécharger et démarrer les pods du fournisseur (`ErrImagePull`, redémarrages de Crossplane). L'état réel est dans `docs/resultats/q279-q283-etat-crossplane.txt`.
+- La Composition est donc écrite et acceptée par le cluster, mais **non testée de bout en bout**. Le point d'accès `floci` (port 4566) n'a pas pu être configuré dans une `ProviderConfig`.
+
+**Terraform et Crossplane.**
+
+| Critère | Terraform | Crossplane |
+|---|---|---|
+| Exécution | Commande lancée à la demande (`plan`, `apply`) | Contrôleurs dans le cluster, en continu |
+| État | Fichier d'état à stocker et à protéger | État dans l'API Kubernetes |
+| Dérive | Détectée seulement au prochain `plan` | Corrigée automatiquement par la réconciliation |
+| Langage | HCL | YAML Kubernetes (XRD, Composition) |
+| Droits d'accès | Gérés autour de l'outil | RBAC Kubernetes, comme le reste du cluster |
+| Usage en GitOps | Possible, avec un outil en plus | Naturel avec Argo CD ou Flux |
+
 ## Section 59 : DORA Metrics (Q295 à Q296)
 
 **Q295 : mesure.** Le script `dora/calcul.py` calcule les quatre métriques DORA à partir de l'historique Git réel du dépôt (Pull Requests fusionnées dans `main`, du 03/11/2026 au 16/12/2026). Résultat brut : `docs/resultats/q295-dora.json`.

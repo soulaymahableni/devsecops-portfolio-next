@@ -1,0 +1,20 @@
+Etat reel de Crossplane le 2026-12-17 (UTC)
+== Composition
+NAME             XR-KIND          XR-APIVERSION                   AGE
+webapplication   WebApplication   platform.example.org/v1alpha1   52m
+== Fonction et fournisseurs
+NAME                                                      INSTALLED   HEALTHY   PACKAGE                                           
+function.pkg.crossplane.io/function-patch-and-transform   True        False     xpkg.crossplane.io/crossplane-contrib/function-pat
+
+NAME                                                                INSTALLED   HEALTHY   PACKAGE                                 
+provider.pkg.crossplane.io/crossplane-contrib-provider-aws-s3       True        False     xpkg.crossplane.io/crossplane-contrib/pr
+provider.pkg.crossplane.io/crossplane-contrib-provider-family-aws   True        False     xpkg.crossplane.io/crossplane-contrib/pr
+== Pods
+NAME                                                              READY   STATUS              RESTARTS       A
+crossplane-6f476b9b69-n2gbl                                       1/1     Running             23 (27m ago)   6
+crossplane-contrib-provider-aws-s3-9d235a714411-b7557d5d7-pl588   0/1     ContainerCreating   0              2
+crossplane-contrib-provider-family-aws-e6a0d3870e5b-564cddjnnjj   1/1     Running             1 (46m ago)    6
+crossplane-rbac-manager-6bd5c467bd-766fc                          1/1     Running             32 (17m ago)   6
+function-patch-and-transform-2656df90e52f-769d754bd6-nxbwf        1/1     Running             0              2
+== Charge VM
+ 20:32:27 up 16:11,  2 users,  load average: 20,09, 20,41, 20,99

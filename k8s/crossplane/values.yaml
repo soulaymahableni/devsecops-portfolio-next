@@ -1,0 +1,16 @@
+# Crossplane : installation legere pour une VM de 10 Go
+replicas: 1
+resourcesCrossplane:
+  limits:
+    cpu: 300m
+    memory: 512Mi
+  requests:
+    cpu: 20m
+    memory: 128Mi
+resourcesRBACManager:
+  limits:
+    cpu: 100m
+    memory: 128Mi
+  requests:
+    cpu: 10m
+    memory: 32Mi
