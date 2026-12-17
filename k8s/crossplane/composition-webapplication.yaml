@@ -30,11 +30,27 @@ spec:
                     labels:
                       app: webapp
                   spec:
+                    securityContext:
+                      runAsNonRoot: true
+                      runAsUser: 101
+                      seccompProfile:
+                        type: RuntimeDefault
                     containers:
                       - name: web
-                        image: nginx
+                        image: nginxinc/nginx-unprivileged
                         ports:
-                          - containerPort: 80
+                          - containerPort: 8080
+                        securityContext:
+                          allowPrivilegeEscalation: false
+                          readOnlyRootFilesystem: true
+                          capabilities:
+                            drop: ["ALL"]
+                        volumeMounts:
+                          - name: tmp
+                            mountPath: /tmp
+                    volumes:
+                      - name: tmp
+                        emptyDir: {}
             patches:
               - type: FromCompositeFieldPath
                 fromFieldPath: spec.image
@@ -55,7 +71,7 @@ spec:
               spec:
                 ports:
                   - port: 80
-                    targetPort: 80
+                    targetPort: 8080
             patches:
               - type: FromCompositeFieldPath
                 fromFieldPath: metadata.name

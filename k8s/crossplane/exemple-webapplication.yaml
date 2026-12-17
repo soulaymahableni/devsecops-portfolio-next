@@ -5,6 +5,6 @@ metadata:
   name: demo-web
   namespace: default
 spec:
-  image: nginx:1.27
+  image: nginxinc/nginx-unprivileged:1.27
   replicas: 1
   bucketName: demo-web-assets
