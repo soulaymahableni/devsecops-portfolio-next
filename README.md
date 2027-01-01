@@ -3272,11 +3272,11 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 | Section | Questions | État |
 |---|---|---|
 | 53 GitLab CI/CD | 269-270 | ⚠️ pipeline écrit et comparaison faite, non exécuté sur un runner GitLab |
-| 54 Flux CD | 271-273 | ⏳ comparaison faite, Portfolio à valider par le workflow |
-| 55 Multi-cluster | 274-277 | ⏳ à valider par le workflow |
-| 56 Crossplane | 278-284 | ⏳ à valider par le workflow |
-| 57 kro | 285-287 | ⏳ à valider par le workflow |
-| 58 Platform Engineering | 288-294 | ⏳ à valider par le workflow |
+| 54 Flux CD | 271-273 | ✅ Portfolio déployé par Flux, dérive corrigée en 58 s |
+| 55 Multi-cluster | 274-277 | ✅ ApplicationSet et Karmada sur deux clusters K3s |
+| 56 Crossplane | 278-284 | ✅ `WebApplication` complète et bucket S3 dans Floci |
+| 57 kro | 285-287 | ✅ même `WebApplication` composée par kro |
+| 58 Platform Engineering | 288-294 | ✅ Backstage, catalogue, template (essai à blanc) et Golden Path |
 | 59 DORA Metrics | 295-296 | ✅ fait |
 | 60 FinOps | 297-301 | ✅ fait |
 | 61 Chaos Engineering | 302-306 | ⚠️ expériences faites ; Tempo sans trace et pas de capture Grafana |
@@ -3302,7 +3302,7 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 
 ## Section 54 : Flux CD (Q271 à Q273)
 
-**⏳ Portfolio avec Flux : à valider par le workflow `Labs activite 10`.** `lab/54-flux.sh` installe Flux 2.10 dans un cluster neuf, déploie le Portfolio depuis ce dépôt (`k8s/flux/portfolio.yaml`) et mesure la correction d'une dérive : `docs/resultats/q271-q272-flux-portfolio.txt`.
+**✅ Portfolio déployé par Flux** ([exécution du 01/01/2027](https://github.com/soulaymahableni/devsecops-portfolio-next/actions/runs/53179170630)). `lab/54-flux.sh` installe Flux 2.10.2 dans un cluster neuf et déploie le Portfolio depuis ce dépôt (`k8s/flux/portfolio.yaml`) : frontend, API et PostgreSQL démarrés, API en bonne santé. Dérive testée : API passée à la main de 1 à 3 replicas, remise à 1 par Flux en **58 s**, pour un intervalle d'une minute. Preuve : `docs/resultats/q271-q272-flux-portfolio.txt`.
 
 **Premier essai sur la VM (TP20).** Flux 2.10.0 est installé dans le namespace `flux-system` (4 contrôleurs : source, kustomize, helm, notification ; `flux check` : « all checks passed »). Il suit le dépôt `tp20-flux` (installation faite lors d'un TP précédent, dépôt séparé de celui-ci) : une source Git (`k8s/flux/gitrepository.yaml`, interrogée chaque minute, accès par clé SSH) et une Kustomization `apps-dev` (`k8s/flux/kustomization-apps-dev.yaml`) qui applique le dossier `./apps/dev` avec `prune: true`. L'application `whoami` (namespace `whoami-flux`, 2 replicas) est déployée ainsi.
 
@@ -3317,15 +3317,15 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 | Principe | Pull : le cluster lit Git | Pull : le cluster lit Git |
 | Plusieurs environnements | Une Kustomization par environnement | `ApplicationSet` (dev, staging, prod dans ce projet) |
 
-**Limites (à dire honnêtement).**
-- Flux n'a pas été installé pendant cette séance : il existait déjà depuis le TP20 et suit un autre dépôt que celui du portfolio.
+**Limites du premier essai sur la VM (TP20).**
+- Flux n'avait pas été installé pendant cette séance : il existait déjà depuis le TP20 et suit un autre dépôt que celui du portfolio.
 - Le test de dérive a été perturbé par la surcharge de la VM : les contrôleurs Flux ont été redémarrés par Kubernetes, et la correction a eu lieu après leur retour (entre 13:05 et 13:12 UTC). Le délai exact de correction n'a donc pas été mesuré. Avec un intervalle d'une minute et une VM saine, elle se produit en général en moins de deux minutes.
 - Au début, `apps-dev` était en erreur car Kyverno n'avait plus de pod disponible (webhook sans endpoint) ; il est revenu `READY True` après une réconciliation forcée.
 
 
 ## Section 55 : Kubernetes multi-cluster (Q274 à Q277)
 
-**⏳ À valider par le workflow `Labs activite 10`.** Script `lab/55-multicluster.sh`, résultats dans `docs/resultats/q274-q277-multicluster.txt`.
+**✅ Réalisé** ([exécution du 01/01/2027](https://github.com/soulaymahableni/devsecops-portfolio-next/actions/runs/53179170630)). Script `lab/55-multicluster.sh`, résultats dans `docs/resultats/q274-q277-multicluster.txt`.
 
 - **Q274 :** deux clusters K3s, `cluster-a` et `cluster-b`, créés avec k3d sur un runner GitHub de 16 Go (la VM de 10 Go ne peut pas les porter).
 - **Q275-Q276 :** Argo CD, installé dans `cluster-a`, déploie le Portfolio sur les deux. L'ApplicationSet (`k8s/multicluster/applicationset.yaml`) crée une application pour chaque cluster portant l'étiquette `lab=multicluster` : ajouter un cluster ne demande aucun nouveau fichier.
@@ -3348,7 +3348,7 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 
 ## Section 56 : Crossplane (Q278 à Q284)
 
-**⏳ À valider par le workflow `Labs activite 10`.**
+**✅ Réalisé** ([exécution du 01/01/2027](https://github.com/soulaymahableni/devsecops-portfolio-next/actions/runs/53179170630)).
 
 **Premier essai sur la VM (17/12/2026).** Crossplane 2.5.0 et le XRD étaient installés, mais le fournisseur AWS n'a jamais démarré sur la VM saturée (`docs/resultats/q279-q283-etat-crossplane.txt`), et l'API `WebApplication` n'avait ni `environment` ni base de données. Cette section a donc été refaite sur un runner GitHub de 16 Go avec `lab/56-crossplane.sh`.
 
@@ -3369,7 +3369,14 @@ spec:
   replicas: 1
 ```
 
-Le résultat de `kubectl get managed` est dans `docs/resultats/q278-q283-crossplane.txt`.
+Résultat de `kubectl get managed -A` :
+
+```text
+NAMESPACE   NAME                                              SYNCED   READY   EXTERNAL-NAME          AGE
+default     bucket.s3.aws.m.upbound.io/portfolio-crossplane   True     True    portfolio-crossplane   24s
+```
+
+**Difficulté.** Le client S3 Control appelle `<numéro de compte>.<adresse>`, ce qui échouait avec l'IP de Floci. Un nom `floci.lab`, déclaré dans CoreDNS (`k8s/crossplane/dns-floci.yaml`), règle le problème.
 
 **Limites.** La base utilise un volume `emptyDir` (données perdues avec le pod) et son mot de passe est créé par le script, jamais dans Git. Le S3 est émulé.
 
@@ -3387,10 +3394,10 @@ Le résultat de `kubectl get managed` est dans `docs/resultats/q278-q283-crosspl
 
 ## Section 57 : kro, Kube Resource Orchestrator (Q285 à Q287)
 
-**⏳ À valider par le workflow `Labs activite 10`.** Script `lab/57-kro.sh`, résultats dans `docs/resultats/q285-q286-kro.txt`. Un premier essai sur la VM avait accepté une définition (`Active`), mais le contrôleur redémarrait sans cesse par manque de ressources.
+**✅ Réalisé** ([exécution du 01/01/2027](https://github.com/soulaymahableni/devsecops-portfolio-next/actions/runs/53179170630)). Script `lab/57-kro.sh`, résultats dans `docs/resultats/q285-q286-kro.txt`. Un premier essai sur la VM avait accepté une définition (`Active`), mais le contrôleur redémarrait sans cesse par manque de ressources.
 
 - **Q285 :** kro 0.11.0 est installé avec des droits minimaux (`rbac.mode=aggregation` et `k8s/kro/rbac.yaml`).
-- **Q286 :** la ResourceGraphDefinition `k8s/kro/rgd-webapplication.yaml` crée le type `WebApplication`, avec les mêmes paramètres et les mêmes neuf ressources que la Composition Crossplane. kro déduit l'ordre de création des références entre ressources.
+- **Q286 :** la ResourceGraphDefinition `k8s/kro/rgd-webapplication.yaml` crée le type `WebApplication`, avec les mêmes paramètres et les mêmes neuf ressources que la Composition Crossplane. kro déduit l'ordre de création des références entre ressources. Passer `replicas` de 1 à 2 dans l'instance a suffi pour mettre à jour l'API et le frontend.
 
 **Q287 : comparaison.**
 
@@ -3410,7 +3417,7 @@ Le résultat de `kubectl get managed` est dans `docs/resultats/q278-q283-crosspl
 
 ## Section 58 : Platform Engineering (Q288 à Q294)
 
-**⏳ À valider par le workflow `Labs activite 10`.** Script `lab/58-backstage.sh`, résultats dans `docs/resultats/q288-q290-backstage.txt`.
+**✅ Réalisé** ([exécution du 01/01/2027](https://github.com/soulaymahableni/devsecops-portfolio-next/actions/runs/53179170630)). Script `lab/58-backstage.sh`, résultats dans `docs/resultats/q288-q290-backstage.txt`.
 
 - **Q288 :** Backstage 1.58 est installé avec `create-app` (Node 24 obligatoire).
 - **Q289 :** le frontend, l'API, son contrat et la base sont dans `backstage/catalogue/catalog-info.yaml`.
@@ -3572,4 +3579,4 @@ Exercice réel sur l'environnement `portfolio-dev`, avec les alertes, le runbook
 | Section 50 : Keycloak | 257-261 | ✅ réalisé (testé sur la VM) |
 | Section 51 : Service Mesh | 262-265 | ✅ Linkerd installé, mTLS prouvé, comparaisons rédigées |
 | Section 52 : CI/CD avancée | 266-268 | ✅ OIDC (Q266) et runners ARC (Q267-Q268) prouvés |
-| Sections 53 à 62 : activité 10 | 269-311 | ⏳ voir le tableau de l'activité 10 |
+| Sections 53 à 62 : activité 10 | 269-311 | ✅ fait, sauf exécution GitLab (Q269) et traces Tempo et capture Grafana (Q306) |
