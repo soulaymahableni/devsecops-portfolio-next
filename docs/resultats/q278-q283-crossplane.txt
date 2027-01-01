@@ -1,0 +1,124 @@
+Execution reelle du 2027-01-01 18:17 UTC sur 4 CPU et 15 Go de RAM
+Preuve : https://github.com/soulaymahableni/devsecops-portfolio-next/actions/runs/53179170630
+
+== Q278-Q279 : Crossplane 2.5.0 et ses CRD
+$ kubectl get crd | grep crossplane.io
+clusterusages.protection.crossplane.io                          2027-01-01T18:18:22Z
+compositeresourcedefinitions.apiextensions.crossplane.io        2027-01-01T18:18:22Z
+compositionrevisions.apiextensions.crossplane.io                2027-01-01T18:18:22Z
+compositions.apiextensions.crossplane.io                        2027-01-01T18:18:22Z
+configurationrevisions.pkg.crossplane.io                        2027-01-01T18:18:22Z
+configurations.pkg.crossplane.io                                2027-01-01T18:18:22Z
+cronoperations.ops.crossplane.io                                2027-01-01T18:18:22Z
+deploymentruntimeconfigs.pkg.crossplane.io                      2027-01-01T18:18:22Z
+environmentconfigs.apiextensions.crossplane.io                  2027-01-01T18:18:22Z
+functionrevisions.pkg.crossplane.io                             2027-01-01T18:18:22Z
+functions.pkg.crossplane.io                                     2027-01-01T18:18:22Z
+imageconfigs.pkg.crossplane.io                                  2027-01-01T18:18:22Z
+locks.pkg.crossplane.io                                         2027-01-01T18:18:22Z
+managedresourceactivationpolicies.apiextensions.crossplane.io   2027-01-01T18:18:22Z
+managedresourcedefinitions.apiextensions.crossplane.io          2027-01-01T18:18:22Z
+operations.ops.crossplane.io                                    2027-01-01T18:18:22Z
+providerrevisions.pkg.crossplane.io                             2027-01-01T18:18:22Z
+providers.pkg.crossplane.io                                     2027-01-01T18:18:22Z
+usages.apiextensions.crossplane.io                              2027-01-01T18:18:22Z
+usages.protection.crossplane.io                                 2027-01-01T18:18:22Z
+watchoperations.ops.crossplane.io                               2027-01-01T18:18:22Z
+
+== Q281-Q283 : XRD, Composition et WebApplication
+clusterrole.rbac.authorization.k8s.io/crossplane-webapplication created
+function.pkg.crossplane.io/function-patch-and-transform created
+function.pkg.crossplane.io/function-sequencer created
+function.pkg.crossplane.io/function-patch-and-transform condition met
+function.pkg.crossplane.io/function-sequencer condition met
+compositeresourcedefinition.apiextensions.crossplane.io/webapplications.platform.example.org created
+compositeresourcedefinition.apiextensions.crossplane.io/webapplications.platform.example.org condition met
+composition.apiextensions.crossplane.io/webapplication created
+webapplication.platform.example.org/portfolio created
+Warning: resource namespaces/portfolio-dev is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+webapplication.platform.example.org/portfolio condition met
+$ cat k8s/crossplane/exemple-webapplication.yaml
+# Q283 : cree le Portfolio complet dans le namespace portfolio-dev
+apiVersion: platform.example.org/v1alpha1
+kind: WebApplication
+metadata:
+  name: portfolio
+spec:
+  frontend: devsecops-portfolio:1.0
+  api: devsecops-api:1.0
+  environment: dev
+  replicas: 1
+$ kubectl get webapplications
+NAME        SYNCED   READY   RESPONSIVE   COMPOSITION      AGE
+portfolio   True     True    True         webapplication   19s
+$ kubectl -n portfolio-dev get deployments,services,ingress,configmaps
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api        1/1     1            1           17s
+deployment.apps/frontend   1/1     1            1           17s
+deployment.apps/postgres   1/1     1            1           17s
+
+NAME               TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/api        ClusterIP   10.43.203.114   <none>        4000/TCP   17s
+service/frontend   ClusterIP   10.43.34.225    <none>        3000/TCP   17s
+service/postgres   ClusterIP   10.43.250.54    <none>        5432/TCP   17s
+
+NAME                               CLASS     HOSTS                 ADDRESS      PORTS   AGE
+ingress.networking.k8s.io/webapp   traefik   portfolio-dev.local   172.18.0.2   80      17s
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      18s
+configmap/webapp-config      3      17s
+API      : {"status":"ok","message":"API opérationnelle","uptime":1.673255295,"timestamp":"2027-01-01T18:19:02.201Z"}
+Frontend : <title>DevSecOps Portfolio</title>
+
+== Q280 : fournisseur AWS vers Floci et premiere Managed Resource
+Unable to find image 'floci/floci@sha256:5ee85db604c4aa74ac76e07ea5cc83086f37bb472bf3dbb97e34019e48efae9c' locally
+docker.io/floci/floci@sha256:5ee85db604c4aa74ac76e07ea5cc83086f37bb472bf3dbb97e34019e48efae9c: Pulling from floci/floci
+324dcf10649f: Pulling fs layer
+25582d7c77aa: Pulling fs layer
+df21d34bd12f: Pulling fs layer
+616bd0c8998c: Pulling fs layer
+39da49f3279b: Pulling fs layer
+9ed273b013df: Pulling fs layer
+df21d34bd12f: Download complete
+324dcf10649f: Download complete
+39da49f3279b: Download complete
+9ed273b013df: Download complete
+25582d7c77aa: Download complete
+44136fa355b3: Already exists
+616bd0c8998c: Download complete
+2e2dd501fce9: Download complete
+432b0f872d43: Download complete
+df21d34bd12f: Pull complete
+324dcf10649f: Pull complete
+39da49f3279b: Pull complete
+9ed273b013df: Pull complete
+25582d7c77aa: Pull complete
+ae97c4d9d1e1: Download complete
+44136fa355b3: Already exists
+616bd0c8998c: Pull complete
+Digest: sha256:5ee85db604c4aa74ac76e07ea5cc83086f37bb472bf3dbb97e34019e48efae9c
+Status: Downloaded newer image for floci/floci@sha256:5ee85db604c4aa74ac76e07ea5cc83086f37bb472bf3dbb97e34019e48efae9c
+deploymentruntimeconfig.pkg.crossplane.io/limite-memoire created
+provider.pkg.crossplane.io/crossplane-contrib-provider-aws-s3 created
+provider.pkg.crossplane.io/crossplane-contrib-provider-aws-s3 condition met
+$ kubectl get providers
+NAME                                     INSTALLED   HEALTHY   PACKAGE                                                             AGE
+crossplane-contrib-provider-aws-s3       True        True      xpkg.crossplane.io/crossplane-contrib/provider-aws-s3:v2.10.0       37s
+crossplane-contrib-provider-family-aws   True        True      xpkg.crossplane.io/crossplane-contrib/provider-family-aws:v2.11.0   31s
+configmap/coredns-custom created
+deployment.apps/coredns restarted
+Waiting for deployment "coredns" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "coredns" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "coredns" rollout to finish: 0 of 1 updated replicas are available...
+deployment "coredns" successfully rolled out
+clusterproviderconfig.aws.m.upbound.io/default created
+bucket.s3.aws.m.upbound.io/portfolio-crossplane created
+bucket.s3.aws.m.upbound.io/portfolio-crossplane condition met
+$ kubectl get managed -A
+NAMESPACE   NAME                                              SYNCED   READY   EXTERNAL-NAME          AGE
+default     bucket.s3.aws.m.upbound.io/portfolio-crossplane   True     True    portfolio-crossplane   24s
+$ aws s3 ls (dans Floci)
+2027-01-01 18:20:08 portfolio-crossplane
+
+== SUCCES section 56

@@ -1,0 +1,44 @@
+Execution reelle du 2027-01-01 18:16 UTC sur 4 CPU et 15 Go de RAM
+Preuve : https://github.com/soulaymahableni/devsecops-portfolio-next/actions/runs/53179170630
+
+== Q288 : installation de Backstage (Node v24.24.0)
+Version : 1.58.0
+Backstage repond et la connexion invite fonctionne.
+
+== Q289 : catalogue
+API	portfolio-api	openapi
+Component	portfolio-api-service	service
+Component	portfolio-frontend	website
+Resource	portfolio-postgres	database
+System	portfolio	-
+Template	nouveau-service	service
+
+== Q290 : essai a blanc du Software Template (aucun depot reel cree)
+Beginning step Generer les fichiers
+Finished step Generer les fichiers
+Beginning step Creer le depot GitHub
+Skipping because publish:github does not support dry-run
+Beginning step Ajouter au catalogue
+Skipping because catalog:register does not support dry-run
+Fichiers generes :
+./.github/workflows/ci.yml
+./Dockerfile
+./README.md
+./catalog-info.yaml
+./k8s/alerte.yaml
+./k8s/kustomization.yaml
+./k8s/service.yaml
+./package.json
+./server.js
+./server.test.js
+Tests du service genere :
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+Conteneur du service genere : {"status":"ok"}
+      1 kind: ConfigMap
+      1 kind: Deployment
+      1 kind: Namespace
+      1 kind: Service
+
+== SUCCES section 58
