@@ -1,0 +1,45 @@
+# Activite 10, sections 54 a 58 : laboratoires Kubernetes sur les runners GitHub (4 CPU, 16 Go),
+# car la VM de 10 Go ne peut pas les porter. Chaque job cree ses clusters K3s puis tout disparait.
+# Les fichiers de preuve sont dans les artefacts « resultats-... ».
+name: Labs activite 10
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/activite10-fin]
+    paths: [lab/**, k8s/**, kustomize/**, backstage/**, .github/workflows/lab-activite10.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        section: [54-flux, 55-multicluster, 56-crossplane, 57-kro, 58-backstage]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: matrix.section == '58-backstage'
+        with:
+          node-version: 24
+      - name: Laboratoire
+        env:
+          SECTION: ${{ matrix.section }}
+          BRANCHE: ${{ github.ref_name }}
+        run: |
+          rm -f docs/resultats/*
+          bash "lab/$SECTION.sh"
+      - name: Preuves
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: resultats-${{ matrix.section }}
+          path: docs/resultats/

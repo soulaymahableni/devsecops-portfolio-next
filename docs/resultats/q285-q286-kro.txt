@@ -1,0 +1,52 @@
+Execution reelle du 2027-01-01 18:16 UTC sur 4 CPU et 15 Go de RAM
+Preuve : https://github.com/soulaymahableni/devsecops-portfolio-next/actions/runs/53179170630
+
+== Q285 : installation de kro 0.11.0 (droits minimaux)
+clusterrole.rbac.authorization.k8s.io/kro-webapplication created
+$ kubectl -n kro-system get pods
+NAME                  READY   STATUS    RESTARTS   AGE
+kro-b45cf85fd-dw2jp   1/1     Running   0          17s
+
+== Q286 : ResourceGraphDefinition
+resourcegraphdefinition.kro.run/webapplication created
+resourcegraphdefinition.kro.run/webapplication condition met
+$ kubectl get rgd
+NAME             APIVERSION   KIND             STATE    READY   AGE
+webapplication   v1alpha1     WebApplication   Active   True    2s
+
+== Q286 : instance WebApplication
+webapplication.kro.run/portfolio created
+Warning: resource namespaces/portfolio-dev is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+webapplication.kro.run/portfolio condition met
+$ kubectl get webapplications.kro.run -o wide
+NAME        STATE    READY   AGE
+portfolio   ACTIVE   True    22s
+$ kubectl -n portfolio-dev get deployments,services,ingress,configmaps
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api        1/1     1            1           23s
+deployment.apps/frontend   1/1     1            1           23s
+deployment.apps/postgres   1/1     1            1           23s
+
+NAME               TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/api        ClusterIP   10.43.6.133     <none>        4000/TCP   23s
+service/frontend   ClusterIP   10.43.68.224    <none>        3000/TCP   23s
+service/postgres   ClusterIP   10.43.129.203   <none>        5432/TCP   23s
+
+NAME                               CLASS     HOSTS                 ADDRESS      PORTS   AGE
+ingress.networking.k8s.io/webapp   traefik   portfolio-dev.local   172.18.0.2   80      23s
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      23s
+configmap/webapp-config      3      23s
+API      : {"status":"ok","message":"API opérationnelle","uptime":6.947815438,"timestamp":"2027-01-01T18:19:10.700Z"}
+Frontend : <title>DevSecOps Portfolio</title>
+
+== Un seul champ change : replicas 1 -> 2
+webapplication.kro.run/portfolio patched
+$ kubectl -n portfolio-dev get deployments
+NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+api        2/2     2            2           27s
+frontend   2/2     2            2           27s
+postgres   1/1     1            1           27s
+
+== SUCCES section 57

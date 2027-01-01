@@ -1,0 +1,50 @@
+Execution reelle du 2027-01-01 18:16 UTC sur 4 CPU et 15 Go de RAM
+Preuve : https://github.com/soulaymahableni/devsecops-portfolio-next/actions/runs/53179170630
+
+== Q271 : installation de Flux v2.10.2
+deployment.apps/helm-controller condition met
+deployment.apps/image-automation-controller condition met
+deployment.apps/image-reflector-controller condition met
+deployment.apps/kustomize-controller condition met
+deployment.apps/notification-controller condition met
+deployment.apps/source-controller condition met
+deployment.apps/source-watcher condition met
+$ kubectl -n flux-system get pods
+NAME                                           READY   STATUS    RESTARTS   AGE
+helm-controller-7554dbc4b-jxf2m                1/1     Running   0          9s
+image-automation-controller-6dfb8b95b4-6spzc   1/1     Running   0          9s
+image-reflector-controller-6cc6b494bb-6tr6h    1/1     Running   0          9s
+kustomize-controller-6f8bb69b77-4j88m          1/1     Running   0          9s
+notification-controller-56d6575d88-99j9k       1/1     Running   0          9s
+source-controller-8667798b96-vfshx             1/1     Running   0          9s
+source-watcher-7976d7956b-jv9ns                1/1     Running   0          8s
+
+== Q272 : Flux deploie le Portfolio (branche feat/activite10-fin)
+gitrepository.source.toolkit.fluxcd.io/portfolio created
+kustomization.kustomize.toolkit.fluxcd.io/portfolio created
+gitrepository.source.toolkit.fluxcd.io/portfolio condition met
+kustomization.kustomize.toolkit.fluxcd.io/portfolio condition met
+$ kubectl -n flux-system get gitrepositories,kustomizations
+NAME                                               URL                                                               AGE   READY   STATUS
+gitrepository.source.toolkit.fluxcd.io/portfolio   https://github.com/soulaymahableni/devsecops-portfolio-next.git   30s   True    stored artifact for revision 'feat/activite10-fin@sha1:f3c6db95ffdbcb59bbd3aa228166ccdc17ab37b0'
+
+NAME                                                  AGE   READY   STATUS
+kustomization.kustomize.toolkit.fluxcd.io/portfolio   30s   True    Applied revision: feat/activite10-fin@sha1:f3c6db95ffdbcb59bbd3aa228166ccdc17ab37b0
+$ kubectl -n portfolio-flux get deployments,pods
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api        1/1     1            1           28s
+deployment.apps/frontend   1/1     1            1           28s
+deployment.apps/postgres   1/1     1            1           28s
+
+NAME                            READY   STATUS    RESTARTS      AGE
+pod/api-9c6b5c744-xg2v6         1/1     Running   2 (20s ago)   28s
+pod/frontend-6bf768468-nzcsj    1/1     Running   0             28s
+pod/postgres-6f47f97544-dvmqq   1/1     Running   0             28s
+API      : {"status":"ok","message":"API opérationnelle","uptime":6.040198398,"timestamp":"2027-01-01T18:18:53.177Z"}
+Frontend : <title>DevSecOps Portfolio</title>
+
+== Derive : 3 replicas a la main alors que Git en declare 1
+deployment.apps/api scaled
+Flux a remis 1 replica en 58 s (intervalle : 1 min)
+
+== SUCCES section 54

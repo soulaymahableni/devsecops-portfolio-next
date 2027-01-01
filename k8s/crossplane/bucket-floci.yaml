@@ -1,0 +1,35 @@
+# Q280 : le fournisseur AWS vise Floci (AWS emule) ; le nom floci.lab est declare dans dns-floci.yaml.
+apiVersion: aws.m.upbound.io/v1beta1
+kind: ClusterProviderConfig
+metadata:
+  name: default
+spec:
+  credentials:
+    source: Secret
+    secretRef:
+      namespace: crossplane-system
+      name: floci-creds
+      key: creds
+  endpoint:
+    hostnameImmutable: true
+    services: [s3, s3control, sts, iam]
+    url:
+      type: Static
+      static: http://floci.lab:4566
+  s3_use_path_style: true
+  skip_credentials_validation: true
+  skip_metadata_api_check: true
+  skip_region_validation: true
+  skip_requesting_account_id: true
+---
+apiVersion: s3.aws.m.upbound.io/v1beta1
+kind: Bucket
+metadata:
+  name: portfolio-crossplane
+  namespace: default
+spec:
+  forProvider:
+    region: us-east-1
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: default

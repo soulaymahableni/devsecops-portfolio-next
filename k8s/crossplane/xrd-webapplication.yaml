@@ -1,10 +1,11 @@
-# API de plateforme : une WebApplication = un Deployment + un Service + un bucket S3
+# Q281 : API de plateforme WebApplication (frontend, api, environment, replicas).
+# Portee Cluster : une ressource composite de namespace n'a pas le droit de creer un Namespace.
 apiVersion: apiextensions.crossplane.io/v2
 kind: CompositeResourceDefinition
 metadata:
   name: webapplications.platform.example.org
 spec:
-  scope: Namespaced
+  scope: Cluster
   group: platform.example.org
   names:
     kind: WebApplication
@@ -19,20 +20,25 @@ spec:
           properties:
             spec:
               type: object
+              required:
+                - frontend
+                - api
               properties:
-                image:
+                frontend:
                   type: string
-                  description: Image Docker de l'application
+                  description: Image du frontend
+                api:
+                  type: string
+                  description: Image de l'API
+                environment:
+                  type: string
+                  enum:
+                    - dev
+                    - staging
+                    - prod
+                  default: dev
                 replicas:
                   type: integer
+                  minimum: 1
+                  maximum: 5
                   default: 1
-                bucketName:
-                  type: string
-                  description: Nom du bucket S3 associe
-              required:
-                - image
-            status:
-              type: object
-              properties:
-                bucketArn:
-                  type: string

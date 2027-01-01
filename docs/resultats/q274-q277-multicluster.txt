@@ -1,0 +1,71 @@
+Execution reelle du 2027-01-01 18:16 UTC sur 4 CPU et 15 Go de RAM
+Preuve : https://github.com/soulaymahableni/devsecops-portfolio-next/actions/runs/53179170630
+
+== Q274 : deux clusters K3s
+$ kubectl --context k3d-cluster-a get nodes -o wide
+NAME                     STATUS   ROLES           AGE    VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION     CONTAINER-RUNTIME
+k3d-cluster-a-server-0   Ready    control-plane   112s   v1.35.5+k3s1   172.18.0.2    <none>        K3s v1.35.5+k3s1   7.0.0-1024-azure   containerd://2.2.3-k3s1
+$ kubectl --context k3d-cluster-b get nodes -o wide
+NAME                     STATUS   ROLES           AGE    VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION     CONTAINER-RUNTIME
+k3d-cluster-b-server-0   Ready    control-plane   104s   v1.35.5+k3s1   172.18.0.3    <none>        K3s v1.35.5+k3s1   7.0.0-1024-azure   containerd://2.2.3-k3s1
+
+== Q275-Q276 : Argo CD v3.6.7 dans cluster-a, ApplicationSet vers les deux clusters
+namespace/argocd created
+Waiting for deployment "argocd-repo-server" rollout to finish: 0 of 1 updated replicas are available...
+deployment "argocd-repo-server" successfully rolled out
+deployment "argocd-applicationset-controller" successfully rolled out
+partitioned roll out complete: 1 new pods have been updated...
+applicationset.argoproj.io/portfolio-multicluster created
+application.argoproj.io/portfolio-cluster-a condition met
+application.argoproj.io/portfolio-cluster-b condition met
+$ kubectl --context k3d-cluster-a -n argocd get applications -o wide
+NAME                  SYNC STATUS   HEALTH STATUS   REVISION                                   PROJECT
+portfolio-cluster-a   Synced        Healthy         f3c6db95ffdbcb59bbd3aa228166ccdc17ab37b0   default
+portfolio-cluster-b   Synced        Healthy         f3c6db95ffdbcb59bbd3aa228166ccdc17ab37b0   default
+
+== Portfolio sur k3d-cluster-a
+$ kubectl --context k3d-cluster-a -n portfolio-multi get pods
+NAME                        READY   STATUS    RESTARTS      AGE
+api-9c6b5c744-clmv8         1/1     Running   2 (16s ago)   23s
+frontend-6bf768468-2m6t7    1/1     Running   0             23s
+postgres-6f47f97544-6gphs   1/1     Running   0             23s
+API      : {"status":"ok","message":"API opérationnelle","uptime":2.741755726,"timestamp":"2027-01-01T18:19:40.444Z"}
+Frontend : <title>DevSecOps Portfolio</title>
+
+== Portfolio sur k3d-cluster-b
+$ kubectl --context k3d-cluster-b -n portfolio-multi get pods
+NAME                        READY   STATUS    RESTARTS      AGE
+api-9c6b5c744-kmgkc         1/1     Running   2 (18s ago)   24s
+frontend-6bf768468-l4gr8    1/1     Running   0             24s
+postgres-6f47f97544-2fqdc   1/1     Running   0             24s
+API      : {"status":"ok","message":"API opérationnelle","uptime":3.87208048,"timestamp":"2027-01-01T18:19:41.110Z"}
+Frontend : <title>DevSecOps Portfolio</title>
+
+== Q277 : Karmada v1.20.0
+cluster(cluster-a) is joined successfully
+cluster(cluster-b) is joined successfully
+cluster.cluster.karmada.io/cluster-a condition met
+cluster.cluster.karmada.io/cluster-b condition met
+$ kubectl --kubeconfig /tmp/tmp.sGSAq5ClRM/karmada/karmada-apiserver.config get clusters
+NAME        VERSION        MODE   READY   AGE
+cluster-a   v1.35.5+k3s1   Push   True    5s
+cluster-b   v1.35.5+k3s1   Push   True    1s
+deployment.apps/demo-karmada created
+propagationpolicy.policy.karmada.io/demo-karmada created
+4 replicas declares UNE fois dans Karmada, repartis en 2 + 2 :
+$ kubectl --context k3d-cluster-a -n default get deployment demo-karmada
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+demo-karmada   2/2     2            2           3s
+$ kubectl --context k3d-cluster-b -n default get deployment demo-karmada
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+demo-karmada   2/2     2            2           3s
+deployment.apps/demo-karmada scaled
+Passage a 6 replicas dans Karmada, repartition automatique en 3 + 3 :
+$ kubectl --context k3d-cluster-a -n default get deployment demo-karmada
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+demo-karmada   3/3     3            3           7s
+$ kubectl --context k3d-cluster-b -n default get deployment demo-karmada
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+demo-karmada   3/3     3            3           7s
+
+== SUCCES section 55

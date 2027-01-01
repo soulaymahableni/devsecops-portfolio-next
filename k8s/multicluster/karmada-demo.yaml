@@ -1,0 +1,66 @@
+# Q277 : Karmada repartit les replicas d'UN Deployment entre les deux clusters membres.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-karmada
+  namespace: default
+  labels:
+    app: demo-karmada
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: demo-karmada
+  template:
+    metadata:
+      labels:
+        app: demo-karmada
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+---
+apiVersion: policy.karmada.io/v1alpha1
+kind: PropagationPolicy
+metadata:
+  name: demo-karmada
+  namespace: default
+spec:
+  resourceSelectors:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: demo-karmada
+  placement:
+    clusterAffinity:
+      clusterNames:
+        - cluster-a
+        - cluster-b
+    replicaScheduling:
+      replicaSchedulingType: Divided
+      replicaDivisionPreference: Weighted
+      weightPreference:
+        staticWeightList:
+          - targetCluster:
+              clusterNames: [cluster-a]
+            weight: 1
+          - targetCluster:
+              clusterNames: [cluster-b]
+            weight: 1

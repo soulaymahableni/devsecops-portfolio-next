@@ -1,0 +1,297 @@
+# Q286 : kro cree le type WebApplication et compose Namespace, ConfigMap, base de donnees, API, frontend et Ingress.
+# L'ordre est deduit des references : tout depend du namespace. Le Secret webapp-db n'est jamais dans Git (cree par lab/57-kro.sh).
+# Base de donnees de laboratoire : emptyDir, donc donnees perdues si le pod est supprime.
+apiVersion: kro.run/v1alpha1
+kind: ResourceGraphDefinition
+metadata:
+  name: webapplication
+spec:
+  schema:
+    apiVersion: v1alpha1
+    kind: WebApplication
+    spec:
+      frontend: string | required=true
+      api: string | required=true
+      environment: string | default="dev" enum="dev,staging,prod"
+      replicas: integer | default=1 minimum=1 maximum=5
+    status:
+      apiReplicas: ${apiDeployment.status.?availableReplicas.orValue(0)}
+      frontendReplicas: ${frontendDeployment.status.?availableReplicas.orValue(0)}
+  resources:
+    - id: espace
+      template:
+        apiVersion: v1
+        kind: Namespace
+        metadata:
+          name: ${schema.metadata.name}-${schema.spec.environment}
+    - id: config
+      template:
+        apiVersion: v1
+        kind: ConfigMap
+        metadata:
+          name: webapp-config
+          namespace: ${espace.metadata.name}
+        data:
+          API_URL: http://api:4000
+          CORS_ORIGIN: http://${schema.metadata.name}-${schema.spec.environment}.local
+          DEPLOY_ENV: ${schema.spec.environment}
+    - id: database
+      readyWhen:
+        - ${database.status.?availableReplicas.orValue(0) >= 1}
+      template:
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: postgres
+          labels:
+            app: postgres
+          namespace: ${espace.metadata.name}
+        spec:
+          replicas: 1
+          selector:
+            matchLabels:
+              app: postgres
+          template:
+            metadata:
+              labels:
+                app: postgres
+            spec:
+              automountServiceAccountToken: false
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 70
+                runAsGroup: 70
+                fsGroup: 70
+                seccompProfile:
+                  type: RuntimeDefault
+              containers:
+                - name: postgres
+                  image: postgres:16-alpine
+                  ports:
+                    - containerPort: 5432
+                  env:
+                    - name: POSTGRES_USER
+                      value: portfolio
+                    - name: POSTGRES_DB
+                      value: portfolio
+                    - name: POSTGRES_PASSWORD
+                      valueFrom:
+                        secretKeyRef:
+                          name: webapp-db
+                          key: POSTGRES_PASSWORD
+                    - name: PGDATA
+                      value: /var/lib/postgresql/data/pgdata
+                  readinessProbe:
+                    exec:
+                      command:
+                        - pg_isready
+                        - -U
+                        - portfolio
+                    periodSeconds: 5
+                  volumeMounts:
+                    - name: data
+                      mountPath: /var/lib/postgresql/data
+                  resources:
+                    requests:
+                      cpu: 20m
+                      memory: 64Mi
+                    limits:
+                      memory: 384Mi
+                  imagePullPolicy: IfNotPresent
+                  securityContext:
+                    allowPrivilegeEscalation: false
+                    capabilities:
+                      drop:
+                        - ALL
+              volumes:
+                - name: data
+                  emptyDir: {}
+    - id: databaseService
+      template:
+        apiVersion: v1
+        kind: Service
+        metadata:
+          name: postgres
+          namespace: ${espace.metadata.name}
+        spec:
+          selector:
+            app: postgres
+          ports:
+            - port: 5432
+              targetPort: 5432
+    - id: apiDeployment
+      readyWhen:
+        - ${apiDeployment.status.?availableReplicas.orValue(0) >= 1}
+      template:
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: api
+          labels:
+            app: api
+          namespace: ${espace.metadata.name}
+        spec:
+          replicas: ${schema.spec.replicas}
+          selector:
+            matchLabels:
+              app: api
+          template:
+            metadata:
+              labels:
+                app: api
+            spec:
+              automountServiceAccountToken: false
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1000
+                runAsGroup: 1000
+                fsGroup: 1000
+                seccompProfile:
+                  type: RuntimeDefault
+              containers:
+                - name: api
+                  image: ${schema.spec.api}
+                  ports:
+                    - containerPort: 4000
+                  envFrom:
+                    - configMapRef:
+                        name: webapp-config
+                  env:
+                    - name: PORT
+                      value: '4000'
+                    - name: POSTGRES_PASSWORD
+                      valueFrom:
+                        secretKeyRef:
+                          name: webapp-db
+                          key: POSTGRES_PASSWORD
+                    - name: DATABASE_URL
+                      value: postgresql://portfolio:$(POSTGRES_PASSWORD)@postgres:5432/portfolio?schema=public
+                  readinessProbe:
+                    httpGet:
+                      path: /api/health
+                      port: 4000
+                    periodSeconds: 5
+                  resources:
+                    requests:
+                      cpu: 20m
+                      memory: 128Mi
+                    limits:
+                      memory: 256Mi
+                  imagePullPolicy: IfNotPresent
+                  securityContext:
+                    allowPrivilegeEscalation: false
+                    capabilities:
+                      drop:
+                        - ALL
+    - id: apiService
+      template:
+        apiVersion: v1
+        kind: Service
+        metadata:
+          name: api
+          namespace: ${espace.metadata.name}
+        spec:
+          selector:
+            app: api
+          ports:
+            - port: 4000
+              targetPort: 4000
+    - id: frontendDeployment
+      readyWhen:
+        - ${frontendDeployment.status.?availableReplicas.orValue(0) >= 1}
+      template:
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: frontend
+          labels:
+            app: frontend
+          namespace: ${espace.metadata.name}
+        spec:
+          replicas: ${schema.spec.replicas}
+          selector:
+            matchLabels:
+              app: frontend
+          template:
+            metadata:
+              labels:
+                app: frontend
+            spec:
+              automountServiceAccountToken: false
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 100
+                runAsGroup: 101
+                fsGroup: 101
+                seccompProfile:
+                  type: RuntimeDefault
+              containers:
+                - name: frontend
+                  image: ${schema.spec.frontend}
+                  ports:
+                    - containerPort: 3000
+                  envFrom:
+                    - configMapRef:
+                        name: webapp-config
+                  env:
+                    - name: PORT
+                      value: '3000'
+                  resources:
+                    requests:
+                      cpu: 10m
+                      memory: 64Mi
+                    limits:
+                      memory: 384Mi
+                  imagePullPolicy: IfNotPresent
+                  securityContext:
+                    allowPrivilegeEscalation: false
+                    capabilities:
+                      drop:
+                        - ALL
+    - id: frontendService
+      template:
+        apiVersion: v1
+        kind: Service
+        metadata:
+          name: frontend
+          namespace: ${espace.metadata.name}
+        spec:
+          selector:
+            app: frontend
+          ports:
+            - port: 3000
+              targetPort: 3000
+    - id: ingress
+      template:
+        apiVersion: networking.k8s.io/v1
+        kind: Ingress
+        metadata:
+          name: webapp
+          namespace: ${espace.metadata.name}
+        spec:
+          ingressClassName: traefik
+          rules:
+            - host: ${schema.metadata.name}-${schema.spec.environment}.local
+              http:
+                paths:
+                  - path: /api/contact
+                    pathType: Prefix
+                    backend:
+                      service:
+                        name: frontend
+                        port:
+                          number: 3000
+                  - path: /api
+                    pathType: Prefix
+                    backend:
+                      service:
+                        name: api
+                        port:
+                          number: 4000
+                  - path: /
+                    pathType: Prefix
+                    backend:
+                      service:
+                        name: frontend
+                        port:
+                          number: 3000

@@ -1,0 +1,11 @@
+# Q286 : cree le Portfolio complet dans le namespace portfolio-dev
+apiVersion: kro.run/v1alpha1
+kind: WebApplication
+metadata:
+  name: portfolio
+  namespace: default
+spec:
+  frontend: devsecops-portfolio:1.0
+  api: devsecops-api:1.0
+  environment: dev
+  replicas: 1

@@ -1,4 +1,5 @@
-# Une WebApplication compose : un Deployment, un Service et un bucket S3
+# Q282-Q283 : une WebApplication genere Namespace, ConfigMap, base de donnees, Deployments, Services et Ingress.
+# Le Secret webapp-db n'est jamais dans Git (cree par lab/56-crossplane.sh). Base de laboratoire en emptyDir.
 apiVersion: apiextensions.crossplane.io/v1
 kind: Composition
 metadata:
@@ -9,81 +10,390 @@ spec:
     kind: WebApplication
   mode: Pipeline
   pipeline:
-    - step: patch-and-transform
+    - step: composer
       functionRef:
         name: function-patch-and-transform
       input:
         apiVersion: pt.fn.crossplane.io/v1beta1
         kind: Resources
+        patchSets:
+          - name: namespace
+            patches:
+              - type: CombineFromComposite
+                combine:
+                  variables:
+                    - fromFieldPath: metadata.name
+                    - fromFieldPath: spec.environment
+                  strategy: string
+                  string:
+                    fmt: '%s-%s'
+                toFieldPath: metadata.namespace
         resources:
-          - name: deployment
+          - name: namespace
+            base:
+              apiVersion: v1
+              kind: Namespace
+            patches:
+              - type: CombineFromComposite
+                combine:
+                  variables:
+                    - fromFieldPath: metadata.name
+                    - fromFieldPath: spec.environment
+                  strategy: string
+                  string:
+                    fmt: '%s-%s'
+                toFieldPath: metadata.name
+            readinessChecks:
+              - type: MatchString
+                fieldPath: status.phase
+                matchString: Active
+          - name: config
+            base:
+              apiVersion: v1
+              kind: ConfigMap
+              metadata:
+                name: webapp-config
+              data:
+                API_URL: http://api:4000
+                CORS_ORIGIN: a-remplacer
+                DEPLOY_ENV: a-remplacer
+            patches:
+              - type: PatchSet
+                patchSetName: namespace
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.environment
+                toFieldPath: data.DEPLOY_ENV
+              - type: CombineFromComposite
+                combine:
+                  variables:
+                    - fromFieldPath: metadata.name
+                    - fromFieldPath: spec.environment
+                  strategy: string
+                  string:
+                    fmt: http://%s-%s.local
+                toFieldPath: data.CORS_ORIGIN
+            readinessChecks:
+              - type: None
+          - name: database
             base:
               apiVersion: apps/v1
               kind: Deployment
+              metadata:
+                name: postgres
+                labels:
+                  app: postgres
               spec:
                 replicas: 1
                 selector:
                   matchLabels:
-                    app: webapp
+                    app: postgres
                 template:
                   metadata:
                     labels:
-                      app: webapp
+                      app: postgres
                   spec:
+                    automountServiceAccountToken: false
                     securityContext:
                       runAsNonRoot: true
-                      runAsUser: 101
+                      runAsUser: 70
+                      runAsGroup: 70
+                      fsGroup: 70
                       seccompProfile:
                         type: RuntimeDefault
                     containers:
-                      - name: web
-                        image: nginxinc/nginx-unprivileged
+                      - name: postgres
+                        image: postgres:16-alpine
                         ports:
-                          - containerPort: 8080
+                          - containerPort: 5432
+                        env:
+                          - name: POSTGRES_USER
+                            value: portfolio
+                          - name: POSTGRES_DB
+                            value: portfolio
+                          - name: POSTGRES_PASSWORD
+                            valueFrom:
+                              secretKeyRef:
+                                name: webapp-db
+                                key: POSTGRES_PASSWORD
+                          - name: PGDATA
+                            value: /var/lib/postgresql/data/pgdata
+                        readinessProbe:
+                          exec:
+                            command:
+                              - pg_isready
+                              - -U
+                              - portfolio
+                          periodSeconds: 5
+                        volumeMounts:
+                          - name: data
+                            mountPath: /var/lib/postgresql/data
+                        resources:
+                          requests:
+                            cpu: 20m
+                            memory: 64Mi
+                          limits:
+                            memory: 384Mi
+                        imagePullPolicy: IfNotPresent
                         securityContext:
                           allowPrivilegeEscalation: false
-                          readOnlyRootFilesystem: true
                           capabilities:
-                            drop: ["ALL"]
-                        volumeMounts:
-                          - name: tmp
-                            mountPath: /tmp
+                            drop:
+                              - ALL
                     volumes:
-                      - name: tmp
+                      - name: data
                         emptyDir: {}
             patches:
+              - type: PatchSet
+                patchSetName: namespace
+            readinessChecks:
+              - type: MatchCondition
+                matchCondition:
+                  type: Available
+                  status: 'True'
+          - name: database-service
+            base:
+              apiVersion: v1
+              kind: Service
+              metadata:
+                name: postgres
+              spec:
+                selector:
+                  app: postgres
+                ports:
+                  - port: 5432
+                    targetPort: 5432
+            patches:
+              - type: PatchSet
+                patchSetName: namespace
+            readinessChecks:
+              - type: None
+          - name: api
+            base:
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: api
+                labels:
+                  app: api
+              spec:
+                replicas: 1
+                selector:
+                  matchLabels:
+                    app: api
+                template:
+                  metadata:
+                    labels:
+                      app: api
+                  spec:
+                    automountServiceAccountToken: false
+                    securityContext:
+                      runAsNonRoot: true
+                      runAsUser: 1000
+                      runAsGroup: 1000
+                      fsGroup: 1000
+                      seccompProfile:
+                        type: RuntimeDefault
+                    containers:
+                      - name: api
+                        image: a-remplacer
+                        ports:
+                          - containerPort: 4000
+                        envFrom:
+                          - configMapRef:
+                              name: webapp-config
+                        env:
+                          - name: PORT
+                            value: '4000'
+                          - name: POSTGRES_PASSWORD
+                            valueFrom:
+                              secretKeyRef:
+                                name: webapp-db
+                                key: POSTGRES_PASSWORD
+                          - name: DATABASE_URL
+                            value: postgresql://portfolio:$(POSTGRES_PASSWORD)@postgres:5432/portfolio?schema=public
+                        readinessProbe:
+                          httpGet:
+                            path: /api/health
+                            port: 4000
+                          periodSeconds: 5
+                        resources:
+                          requests:
+                            cpu: 20m
+                            memory: 128Mi
+                          limits:
+                            memory: 256Mi
+                        imagePullPolicy: IfNotPresent
+                        securityContext:
+                          allowPrivilegeEscalation: false
+                          capabilities:
+                            drop:
+                              - ALL
+            patches:
+              - type: PatchSet
+                patchSetName: namespace
               - type: FromCompositeFieldPath
-                fromFieldPath: spec.image
+                fromFieldPath: spec.api
                 toFieldPath: spec.template.spec.containers[0].image
               - type: FromCompositeFieldPath
                 fromFieldPath: spec.replicas
                 toFieldPath: spec.replicas
-              - type: FromCompositeFieldPath
-                fromFieldPath: metadata.name
-                toFieldPath: spec.selector.matchLabels.app
-              - type: FromCompositeFieldPath
-                fromFieldPath: metadata.name
-                toFieldPath: spec.template.metadata.labels.app
-          - name: service
+            readinessChecks:
+              - type: MatchCondition
+                matchCondition:
+                  type: Available
+                  status: 'True'
+          - name: api-service
             base:
               apiVersion: v1
               kind: Service
+              metadata:
+                name: api
               spec:
+                selector:
+                  app: api
                 ports:
-                  - port: 80
-                    targetPort: 8080
+                  - port: 4000
+                    targetPort: 4000
             patches:
-              - type: FromCompositeFieldPath
-                fromFieldPath: metadata.name
-                toFieldPath: spec.selector.app
-          - name: bucket
+              - type: PatchSet
+                patchSetName: namespace
+            readinessChecks:
+              - type: None
+          - name: frontend
             base:
-              apiVersion: s3.aws.m.upbound.io/v1beta1
-              kind: Bucket
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: frontend
+                labels:
+                  app: frontend
               spec:
-                forProvider:
-                  region: us-east-1
+                replicas: 1
+                selector:
+                  matchLabels:
+                    app: frontend
+                template:
+                  metadata:
+                    labels:
+                      app: frontend
+                  spec:
+                    automountServiceAccountToken: false
+                    securityContext:
+                      runAsNonRoot: true
+                      runAsUser: 100
+                      runAsGroup: 101
+                      fsGroup: 101
+                      seccompProfile:
+                        type: RuntimeDefault
+                    containers:
+                      - name: frontend
+                        image: a-remplacer
+                        ports:
+                          - containerPort: 3000
+                        envFrom:
+                          - configMapRef:
+                              name: webapp-config
+                        env:
+                          - name: PORT
+                            value: '3000'
+                        resources:
+                          requests:
+                            cpu: 10m
+                            memory: 64Mi
+                          limits:
+                            memory: 384Mi
+                        imagePullPolicy: IfNotPresent
+                        securityContext:
+                          allowPrivilegeEscalation: false
+                          capabilities:
+                            drop:
+                              - ALL
             patches:
+              - type: PatchSet
+                patchSetName: namespace
               - type: FromCompositeFieldPath
-                fromFieldPath: spec.bucketName
-                toFieldPath: metadata.annotations[crossplane.io/external-name]
+                fromFieldPath: spec.frontend
+                toFieldPath: spec.template.spec.containers[0].image
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.replicas
+                toFieldPath: spec.replicas
+            readinessChecks:
+              - type: MatchCondition
+                matchCondition:
+                  type: Available
+                  status: 'True'
+          - name: frontend-service
+            base:
+              apiVersion: v1
+              kind: Service
+              metadata:
+                name: frontend
+              spec:
+                selector:
+                  app: frontend
+                ports:
+                  - port: 3000
+                    targetPort: 3000
+            patches:
+              - type: PatchSet
+                patchSetName: namespace
+            readinessChecks:
+              - type: None
+          - name: ingress
+            base:
+              apiVersion: networking.k8s.io/v1
+              kind: Ingress
+              metadata:
+                name: webapp
+              spec:
+                ingressClassName: traefik
+                rules:
+                  - host: a-remplacer
+                    http:
+                      paths:
+                        - path: /api/contact
+                          pathType: Prefix
+                          backend:
+                            service:
+                              name: frontend
+                              port:
+                                number: 3000
+                        - path: /api
+                          pathType: Prefix
+                          backend:
+                            service:
+                              name: api
+                              port:
+                                number: 4000
+                        - path: /
+                          pathType: Prefix
+                          backend:
+                            service:
+                              name: frontend
+                              port:
+                                number: 3000
+            patches:
+              - type: PatchSet
+                patchSetName: namespace
+              - type: CombineFromComposite
+                combine:
+                  variables:
+                    - fromFieldPath: metadata.name
+                    - fromFieldPath: spec.environment
+                  strategy: string
+                  string:
+                    fmt: '%s-%s.local'
+                toFieldPath: spec.rules[0].host
+            readinessChecks:
+              - type: None
+    - step: ordonner
+      functionRef:
+        name: function-sequencer
+      input:
+        apiVersion: sequencer.fn.crossplane.io/v1beta1
+        kind: Input
+        resetCompositeReadiness: true
+        rules:
+          - sequence:
+              - namespace
+              - (config|database|database-service|api|api-service|frontend|frontend-service|ingress)

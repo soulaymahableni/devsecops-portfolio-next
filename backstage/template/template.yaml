@@ -1,0 +1,79 @@
+# Q290 : Software Template « nouveau service ». C'est le Golden Path (docs/golden-path.md) sous forme de formulaire.
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: nouveau-service
+  title: Nouveau service (Golden Path)
+  description: Depot Git, Dockerfile, CI, Kubernetes et supervision en une seule fois
+  tags: [recommande, nodejs, kubernetes]
+spec:
+  owner: group:default/plateforme
+  type: service
+  parameters:
+    - title: Le service
+      required: [name, owner]
+      properties:
+        name:
+          title: Nom du service
+          type: string
+          pattern: '^[a-z][a-z0-9-]{1,38}[a-z0-9]$'
+          description: minuscules, chiffres et tirets
+        description:
+          title: Description
+          type: string
+          default: Service cree depuis le Golden Path
+        owner:
+          title: Equipe responsable
+          type: string
+          ui:field: OwnerPicker
+        replicas:
+          title: Nombre de replicas
+          type: integer
+          default: 2
+          minimum: 1
+          maximum: 5
+    - title: Depot Git
+      required: [repoUrl]
+      properties:
+        repoUrl:
+          title: Emplacement du depot
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts: [github.com]
+  steps:
+    - id: fetch
+      name: Generer les fichiers
+      action: fetch:template
+      input:
+        url: ./skeleton
+        # Le workflow contient la syntaxe GitHub Actions, a ne pas interpreter
+        copyWithoutTemplating:
+          - .github/workflows/*
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          replicas: ${{ parameters.replicas }}
+          destination: ${{ parameters.repoUrl | parseRepoUrl }}
+    - id: publish
+      name: Creer le depot GitHub
+      action: publish:github
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        description: ${{ parameters.description }}
+        defaultBranch: main
+        repoVisibility: private
+    - id: register
+      name: Ajouter au catalogue
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps['publish'].output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+  output:
+    links:
+      - title: Depot
+        url: ${{ steps['publish'].output.remoteUrl }}
+      - title: Fiche dans le catalogue
+        icon: catalog
+        entityRef: ${{ steps['register'].output.entityRef }}
