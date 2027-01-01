@@ -4,3 +4,11 @@ metadata:
   name: function-patch-and-transform
 spec:
   package: xpkg.crossplane.io/crossplane-contrib/function-patch-and-transform:v0.8.2
+---
+# Cree le Namespace d'abord, puis le reste
+apiVersion: pkg.crossplane.io/v1
+kind: Function
+metadata:
+  name: function-sequencer
+spec:
+  package: xpkg.crossplane.io/crossplane-contrib/function-sequencer:v0.6.2

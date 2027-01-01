@@ -3269,6 +3269,19 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 
 # Activité 10 : sections 53 à 62 (Q269 à Q311)
 
+| Section | Questions | État |
+|---|---|---|
+| 53 GitLab CI/CD | 269-270 | ⚠️ pipeline écrit et comparaison faite, non exécuté sur un runner GitLab |
+| 54 Flux CD | 271-273 | ⏳ comparaison faite, Portfolio à valider par le workflow |
+| 55 Multi-cluster | 274-277 | ⏳ à valider par le workflow |
+| 56 Crossplane | 278-284 | ⏳ à valider par le workflow |
+| 57 kro | 285-287 | ⏳ à valider par le workflow |
+| 58 Platform Engineering | 288-294 | ⏳ à valider par le workflow |
+| 59 DORA Metrics | 295-296 | ✅ fait |
+| 60 FinOps | 297-301 | ✅ fait |
+| 61 Chaos Engineering | 302-306 | ⚠️ expériences faites ; Tempo sans trace et pas de capture Grafana |
+| 62 Gestion d'incident | 307-311 | ✅ fait |
+
 ## Section 53 : GitLab CI/CD (Q269 à Q270)
 
 **Q269 : pipeline reproduit.** Le fichier `.gitlab-ci.yml` reproduit 5 jobs du pipeline GitHub Actions `ci.yml` : `tests-api`, `tests-frontend`, `secrets` (Gitleaks), `sast` (Semgrep) et `dependencies` (npm audit), répartis en deux étapes (`test` puis `security`). **Limite honnête** : le fichier a été écrit et sa syntaxe YAML vérifiée, mais il n'a pas été exécuté sur un runner GitLab (le dépôt est sur GitHub).
@@ -3289,7 +3302,9 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 
 ## Section 54 : Flux CD (Q271 à Q273)
 
-**Installation et configuration.** Flux 2.10.0 est installé dans le namespace `flux-system` (4 contrôleurs : source, kustomize, helm, notification ; `flux check` : « all checks passed »). Il suit le dépôt `tp20-flux` (installation faite lors d'un TP précédent, dépôt séparé de celui-ci) : une source Git (`k8s/flux/gitrepository.yaml`, interrogée chaque minute, accès par clé SSH) et une Kustomization `apps-dev` (`k8s/flux/kustomization-apps-dev.yaml`) qui applique le dossier `./apps/dev` avec `prune: true`. L'application `whoami` (namespace `whoami-flux`, 2 replicas) est déployée ainsi.
+**⏳ Portfolio avec Flux : à valider par le workflow `Labs activite 10`.** `lab/54-flux.sh` installe Flux 2.10 dans un cluster neuf, déploie le Portfolio depuis ce dépôt (`k8s/flux/portfolio.yaml`) et mesure la correction d'une dérive : `docs/resultats/q271-q272-flux-portfolio.txt`.
+
+**Premier essai sur la VM (TP20).** Flux 2.10.0 est installé dans le namespace `flux-system` (4 contrôleurs : source, kustomize, helm, notification ; `flux check` : « all checks passed »). Il suit le dépôt `tp20-flux` (installation faite lors d'un TP précédent, dépôt séparé de celui-ci) : une source Git (`k8s/flux/gitrepository.yaml`, interrogée chaque minute, accès par clé SSH) et une Kustomization `apps-dev` (`k8s/flux/kustomization-apps-dev.yaml`) qui applique le dossier `./apps/dev` avec `prune: true`. L'application `whoami` (namespace `whoami-flux`, 2 replicas) est déployée ainsi.
 
 **Preuve GitOps : correction d'une dérive.** J'ai passé `whoami` de 2 à 4 replicas à la main, alors que Git en déclare 2. Flux a ramené le Deployment à 2 replicas : `docs/resultats/q272-flux-derive.txt`.
 
@@ -3308,18 +3323,55 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 - Au début, `apps-dev` était en erreur car Kyverno n'avait plus de pod disponible (webhook sans endpoint) ; il est revenu `READY True` après une réconciliation forcée.
 
 
+## Section 55 : Kubernetes multi-cluster (Q274 à Q277)
+
+**⏳ À valider par le workflow `Labs activite 10`.** Script `lab/55-multicluster.sh`, résultats dans `docs/resultats/q274-q277-multicluster.txt`.
+
+- **Q274 :** deux clusters K3s, `cluster-a` et `cluster-b`, créés avec k3d sur un runner GitHub de 16 Go (la VM de 10 Go ne peut pas les porter).
+- **Q275-Q276 :** Argo CD, installé dans `cluster-a`, déploie le Portfolio sur les deux. L'ApplicationSet (`k8s/multicluster/applicationset.yaml`) crée une application pour chaque cluster portant l'étiquette `lab=multicluster` : ajouter un cluster ne demande aucun nouveau fichier.
+- **Q277 :** Karmada répartit les replicas d'un seul Deployment entre les deux clusters (`k8s/multicluster/karmada-demo.yaml`), 4 en 2 + 2, puis 6 en 3 + 3.
+
+**ApplicationSet et Karmada.**
+
+| Critère | Argo CD ApplicationSet | Karmada |
+|---|---|---|
+| Rôle | Génère une application par cluster depuis Git | Orchestrateur : une API Kubernetes au-dessus des clusters |
+| Répartition des replicas | Non : chaque cluster reçoit la définition complète | Oui : replicas divisés selon des poids ou les ressources |
+| Panne d'un cluster | Les autres continuent, sans transfert de charge | Peut replanifier la charge ailleurs, si le basculement est activé |
+| Source de vérité | Git | API de Karmada (combinable avec Argo CD) |
+| Différences par cluster | Paramètres du générateur, overlays Kustomize | `OverridePolicy` |
+| Composants à exploiter | Aucun de plus si Argo CD est déjà là | Un plan de contrôle complet (API server, etcd, ordonnanceur) |
+| Quand le choisir | Même application sur plusieurs clusters, en GitOps | Placement dynamique et haute disponibilité entre clusters |
+
+**Limites.** Les deux clusters tournent sur la même machine et n'existent que pendant le test : cela prouve le mécanisme, pas la résistance à la perte d'un site.
+
+
 ## Section 56 : Crossplane (Q278 à Q284)
 
-**Ce qui a été réalisé.**
-- Crossplane 2.5.0 est installé avec Helm (`k8s/crossplane/values.yaml`, limites de mémoire réduites). La liste de ses CRD est dans `docs/resultats/q278-crossplane-crd.txt`.
-- Une API de plateforme `WebApplication` est définie par un XRD (`k8s/crossplane/xrd-webapplication.yaml`) : elle prend une image, un nombre de replicas et un nom de bucket. Le XRD est bien établi (`ESTABLISHED True`, `docs/resultats/q280-xrd.txt`).
-- Une Composition (`k8s/crossplane/composition-webapplication.yaml`, en mode pipeline avec `function-patch-and-transform`) décrit ce qu'une `WebApplication` crée : un Deployment, un Service et un bucket S3. Elle est appliquée dans le cluster. Un exemple d'utilisation est écrit dans `k8s/crossplane/exemple-webapplication.yaml`.
+**⏳ À valider par le workflow `Labs activite 10`.**
 
-**Ce qui n'a pas pu être fait (à dire honnêtement).**
-- Le fournisseur AWS S3 n'a **jamais été en bonne santé** sur cette VM. Il n'y a donc eu ni bucket créé sur `floci`, ni `kubectl get managed` à montrer, et l'exemple `WebApplication` n'a **pas été appliqué**.
-- Premier essai : le paquet officiel d'Upbound (`provider-aws-s3:v2.0.0`) a refusé de démarrer, car il n'est compatible qu'avec Upbound Crossplane (UXP) (« bootcheck failed »). Je l'ai remplacé par le paquet communautaire `crossplane-contrib`.
-- Deuxième essai : avec le paquet communautaire, la VM, déjà saturée (charge supérieure à 30), n'a pas réussi à télécharger et démarrer les pods du fournisseur (`ErrImagePull`, redémarrages de Crossplane). L'état réel est dans `docs/resultats/q279-q283-etat-crossplane.txt`.
-- La Composition est donc écrite et acceptée par le cluster, mais **non testée de bout en bout**. Le point d'accès `floci` (port 4566) n'a pas pu être configuré dans une `ProviderConfig`.
+**Premier essai sur la VM (17/12/2026).** Crossplane 2.5.0 et le XRD étaient installés, mais le fournisseur AWS n'a jamais démarré sur la VM saturée (`docs/resultats/q279-q283-etat-crossplane.txt`), et l'API `WebApplication` n'avait ni `environment` ni base de données. Cette section a donc été refaite sur un runner GitHub de 16 Go avec `lab/56-crossplane.sh`.
+
+- **Q278-Q279 :** installation par Helm et liste des CRD (`docs/resultats/q278-q283-crossplane.txt`).
+- **Q280 :** le fournisseur AWS S3 communautaire vise Floci ; le bucket `portfolio-crossplane` est la première Managed Resource (`k8s/crossplane/bucket-floci.yaml`).
+- **Q281 :** le XRD `WebApplication` accepte `frontend`, `api`, `environment` et `replicas`. Sa portée est `Cluster`, car une ressource de namespace ne peut pas créer un Namespace.
+- **Q282-Q283 :** la Composition génère Namespace, ConfigMap, base PostgreSQL, Deployments, Services et Ingress. `function-sequencer` crée le Namespace en premier.
+
+```yaml
+apiVersion: platform.example.org/v1alpha1
+kind: WebApplication
+metadata:
+  name: portfolio
+spec:
+  frontend: devsecops-portfolio:1.0
+  api: devsecops-api:1.0
+  environment: dev
+  replicas: 1
+```
+
+Le résultat de `kubectl get managed` est dans `docs/resultats/q278-q283-crossplane.txt`.
+
+**Limites.** La base utilise un volume `emptyDir` (données perdues avec le pod) et son mot de passe est créé par le script, jamais dans Git. Le S3 est émulé.
 
 **Terraform et Crossplane.**
 
@@ -3333,29 +3385,69 @@ Un **secret statique** (clé d'accès cloud rangée dans les secrets GitHub) vit
 | Usage en GitOps | Possible, avec un outil en plus | Naturel avec Argo CD ou Flux |
 
 
-## Section 56 : Crossplane (Q278 à Q284)
+## Section 57 : kro, Kube Resource Orchestrator (Q285 à Q287)
 
-**Ce qui a été réalisé.**
-- Crossplane 2.5.0 est installé avec Helm (`k8s/crossplane/values.yaml`, limites de mémoire réduites). La liste de ses CRD est dans `docs/resultats/q278-crossplane-crd.txt`.
-- Une API de plateforme `WebApplication` est définie par un XRD (`k8s/crossplane/xrd-webapplication.yaml`) : elle prend une image, un nombre de replicas et un nom de bucket. Le XRD est bien établi (`ESTABLISHED True`, `docs/resultats/q280-xrd.txt`).
-- Une Composition (`k8s/crossplane/composition-webapplication.yaml`, en mode pipeline avec `function-patch-and-transform`) décrit ce qu'une `WebApplication` crée : un Deployment, un Service et un bucket S3. Elle est appliquée dans le cluster. Un exemple d'utilisation est écrit dans `k8s/crossplane/exemple-webapplication.yaml`.
+**⏳ À valider par le workflow `Labs activite 10`.** Script `lab/57-kro.sh`, résultats dans `docs/resultats/q285-q286-kro.txt`. Un premier essai sur la VM avait accepté une définition (`Active`), mais le contrôleur redémarrait sans cesse par manque de ressources.
 
-**Ce qui n'a pas pu être fait (à dire honnêtement).**
-- Le fournisseur AWS S3 n'a **jamais été en bonne santé** sur cette VM. Il n'y a donc eu ni bucket créé sur `floci`, ni `kubectl get managed` à montrer, et l'exemple `WebApplication` n'a **pas été appliqué**.
-- Premier essai : le paquet officiel d'Upbound (`provider-aws-s3:v2.0.0`) a refusé de démarrer, car il n'est compatible qu'avec Upbound Crossplane (UXP) (« bootcheck failed »). Je l'ai remplacé par le paquet communautaire `crossplane-contrib`.
-- Deuxième essai : avec le paquet communautaire, la VM, déjà saturée (charge supérieure à 30), n'a pas réussi à télécharger et démarrer les pods du fournisseur (`ErrImagePull`, redémarrages de Crossplane). L'état réel est dans `docs/resultats/q279-q283-etat-crossplane.txt`.
-- La Composition est donc écrite et acceptée par le cluster, mais **non testée de bout en bout**. Le point d'accès `floci` (port 4566) n'a pas pu être configuré dans une `ProviderConfig`.
+- **Q285 :** kro 0.11.0 est installé avec des droits minimaux (`rbac.mode=aggregation` et `k8s/kro/rbac.yaml`).
+- **Q286 :** la ResourceGraphDefinition `k8s/kro/rgd-webapplication.yaml` crée le type `WebApplication`, avec les mêmes paramètres et les mêmes neuf ressources que la Composition Crossplane. kro déduit l'ordre de création des références entre ressources.
 
-**Terraform et Crossplane.**
+**Q287 : comparaison.**
 
-| Critère | Terraform | Crossplane |
+| Critère | Helm | Kustomize | Crossplane Compositions | kro |
+|---|---|---|---|---|
+| Principe | Modèles de texte et valeurs | Base et correctifs YAML | API de plateforme réconciliée en continu | API réconciliée, définie par un graphe de ressources |
+| Où ça s'exécute | Sur le poste ou en CI | Sur le poste, `kubectl -k` ou GitOps | Contrôleur dans le cluster | Contrôleur dans le cluster |
+| Nouvelle API Kubernetes | Non | Non | Oui (XRD) | Oui (CRD générée) |
+| Correction des dérives | Non, sauf avec un outil GitOps | Non, sauf avec un outil GitOps | Oui | Oui |
+| Ressources cloud | Non | Non | Oui, par ses fournisseurs | Seulement par d'autres contrôleurs (ACK, Crossplane) |
+| Ordre de création | Hooks | Aucun | Fonction dédiée (`function-sequencer`) | Déduit des références |
+| Fichiers pour `WebApplication` ici | Chart `helm/portfolio` | `kustomize/` | XRD, Composition et 2 fonctions | 1 ResourceGraphDefinition |
+| Maturité | Standard du marché | Intégré à `kubectl` | Mature | Jeune : API encore `v1alpha1` |
+
+**Conclusion.** Kustomize ou Helm suffisent pour déployer une application. kro convient pour offrir une API simple au-dessus de ressources Kubernetes. Crossplane se justifie quand il faut aussi gérer du cloud.
+
+
+## Section 58 : Platform Engineering (Q288 à Q294)
+
+**⏳ À valider par le workflow `Labs activite 10`.** Script `lab/58-backstage.sh`, résultats dans `docs/resultats/q288-q290-backstage.txt`.
+
+- **Q288 :** Backstage 1.58 est installé avec `create-app` (Node 24 obligatoire).
+- **Q289 :** le frontend, l'API, son contrat et la base sont dans `backstage/catalogue/catalog-info.yaml`.
+- **Q290 :** le Software Template `backstage/template/template.yaml` génère dépôt Git, Dockerfile, CI, manifestes Kubernetes et supervision. Il est testé avec l'essai à blanc de Backstage : les fichiers sont générés, les tests et l'image du service aussi, mais le dépôt GitHub n'est pas réellement créé (il faudrait un jeton avec droit d'écriture).
+- **Q291 :** le Golden Path est décrit dans `docs/golden-path.md`.
+- **Q292 :** le laboratoire devient une petite Internal Developer Platform : Backstage est la porte d'entrée, `WebApplication` (kro ou Crossplane) l'API, et Argo CD ou Flux le moteur de déploiement.
+
+**Q293 : architecture en trois couches.**
+
+```mermaid
+flowchart TB
+  subgraph Applications
+    F[Frontend Next.js] --> A[API Express] --> D[(PostgreSQL)]
+  end
+  subgraph Platform
+    B[Backstage] --> W[WebApplication : kro, Crossplane]
+    G[Argo CD, Flux] --> W
+    S[Kyverno, Vault, Keycloak]
+    O[Prometheus, Grafana, Loki, Tempo]
+  end
+  subgraph Infrastructure
+    K[K3s] --- T[Terraform, Ansible] --- V[VM, Docker, Floci]
+  end
+  Platform -->|deploie et protege| Applications
+  Infrastructure -->|heberge| Platform
+```
+
+**Q294 : outils du projet par couche.**
+
+| Couche | Rôle | Outils |
 |---|---|---|
-| Exécution | Commande lancée à la demande (`plan`, `apply`) | Contrôleurs dans le cluster, en continu |
-| État | Fichier d'état à stocker et à protéger | État dans l'API Kubernetes |
-| Dérive | Détectée seulement au prochain `plan` | Corrigée automatiquement par la réconciliation |
-| Langage | HCL | YAML Kubernetes (XRD, Composition) |
-| Droits d'accès | Gérés autour de l'outil | RBAC Kubernetes, comme le reste du cluster |
-| Usage en GitOps | Possible, avec un outil en plus | Naturel avec Argo CD ou Flux |
+| Applications | Ce que voit l'utilisateur | Frontend Next.js, API Express, PostgreSQL du Portfolio |
+| Platform | Services partagés en libre-service | Backstage, Argo CD, Flux, Argo Rollouts, kro, Crossplane, GitHub Actions, Jenkins, Harbor, Kyverno, Vault, Keycloak, cert-manager, Linkerd, Prometheus, Grafana, Loki, Tempo, OpenCost, Velero, Chaos Mesh |
+| Infrastructure | Calcul, réseau, stockage | VM Ubuntu, Docker, K3s, Vagrant, Terraform, OpenTofu, Ansible, Floci (AWS émulé) |
+
+**Limites.** Backstage est lancé en mode développement, avec connexion invité, et n'est pas déployé en permanence.
+
 
 ## Section 59 : DORA Metrics (Q295 à Q296)
 
@@ -3480,3 +3572,4 @@ Exercice réel sur l'environnement `portfolio-dev`, avec les alertes, le runbook
 | Section 50 : Keycloak | 257-261 | ✅ réalisé (testé sur la VM) |
 | Section 51 : Service Mesh | 262-265 | ✅ Linkerd installé, mTLS prouvé, comparaisons rédigées |
 | Section 52 : CI/CD avancée | 266-268 | ✅ OIDC (Q266) et runners ARC (Q267-Q268) prouvés |
+| Sections 53 à 62 : activité 10 | 269-311 | ⏳ voir le tableau de l'activité 10 |

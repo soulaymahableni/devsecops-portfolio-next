@@ -1,0 +1,76 @@
+# Q289 : le frontend, l'API et la base dans le catalogue Backstage
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: portfolio
+  title: Portfolio DevSecOps
+  description: Portfolio Next.js, son API Express et sa base PostgreSQL
+spec:
+  owner: group:default/plateforme
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: portfolio-frontend
+  title: Frontend du Portfolio
+  description: Interface Next.js
+  annotations:
+    github.com/project-slug: soulaymahableni/devsecops-portfolio-next
+    backstage.io/kubernetes-label-selector: app=frontend
+  tags: [nextjs, javascript]
+spec:
+  type: website
+  lifecycle: production
+  owner: group:default/plateforme
+  system: portfolio
+  consumesApis: [portfolio-api]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: portfolio-api-service
+  title: API du Portfolio
+  description: API Express avec Prisma et PostgreSQL
+  annotations:
+    github.com/project-slug: soulaymahableni/devsecops-portfolio-next
+    backstage.io/kubernetes-label-selector: app=api
+  links:
+    - url: https://github.com/soulaymahableni/devsecops-portfolio-next/blob/main/docs/runbooks/api-indisponible.md
+      title: Runbook API indisponible
+  tags: [express, nodejs]
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/plateforme
+  system: portfolio
+  providesApis: [portfolio-api]
+  dependsOn: [resource:default/portfolio-postgres]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: portfolio-api
+  description: Contrat HTTP de l'API du Portfolio
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:default/plateforme
+  system: portfolio
+  definition: |
+    openapi: 3.0.3
+    info: { title: API Portfolio, version: 1.0.0 }
+    paths:
+      /api/health: { get: { summary: Etat de l'API, responses: { '200': { description: OK } } } }
+      /api/projects: { get: { summary: Liste des projets, responses: { '200': { description: OK } } } }
+      /api/skills: { get: { summary: Liste des competences, responses: { '200': { description: OK } } } }
+      /api/contact: { post: { summary: Envoie un message, responses: { '201': { description: Cree } } } }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: portfolio-postgres
+  description: Base PostgreSQL du Portfolio
+spec:
+  type: database
+  owner: group:default/plateforme
+  system: portfolio

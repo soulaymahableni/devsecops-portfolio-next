@@ -1,0 +1,19 @@
+# Configuration ajoutee a l'application Backstage generee (voir lab/58-backstage.sh)
+app:
+  title: IDP du Portfolio
+organization:
+  name: Laboratoire DevSecOps
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, Location]
+  locations:
+    - type: file
+      target: ../../portfolio/catalogue/catalog-info.yaml
+    - type: file
+      target: ../../portfolio/catalogue/org.yaml
+      rules:
+        - allow: [User, Group]
+    - type: file
+      target: ../../portfolio/template/template.yaml
+      rules:
+        - allow: [Template]

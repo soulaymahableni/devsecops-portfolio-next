@@ -1,0 +1,6 @@
+# Environnement de laboratoire (sections 54 et 55) : images construites localement et importees dans k3d.
+# Le namespace est choisi par l'outil GitOps (Flux ou Argo CD).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base

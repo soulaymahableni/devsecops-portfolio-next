@@ -1,0 +1,33 @@
+# Q276 : un ApplicationSet avec le generateur « clusters ».
+# Une application est creee pour chaque cluster enregistre dans Argo CD avec l'etiquette lab=multicluster.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: portfolio-multicluster
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            lab: multicluster
+  template:
+    metadata:
+      name: 'portfolio-{{.name}}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/soulaymahableni/devsecops-portfolio-next.git
+        targetRevision: main
+        path: kustomize/overlays/lab
+      destination:
+        server: '{{.server}}'
+        namespace: portfolio-multi
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

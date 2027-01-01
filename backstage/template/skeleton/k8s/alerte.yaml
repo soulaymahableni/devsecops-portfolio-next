@@ -1,0 +1,18 @@
+# Regle a charger par Prometheus (rule_files) : aucun replica disponible depuis 2 minutes
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alerte-${{ values.name }}
+  labels:
+    prometheus-rules: "true"
+data:
+  regles.yml: |
+    groups:
+      - name: ${{ values.name }}
+        rules:
+          - alert: ServiceIndisponible
+            expr: absent(up{pod=~"${{ values.name }}-.*"} == 1)
+            for: 2m
+            labels: {severity: critical}
+            annotations:
+              summary: "${{ values.name }} est indisponible"
