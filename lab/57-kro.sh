@@ -29,7 +29,7 @@ secret_db $C portfolio-dev webapp-db
 kubectl wait --for=condition=Ready webapplications.kro.run/portfolio --timeout=420s \
   || { kubectl describe webapplications.kro.run portfolio | tail -40; exit 1; }
 montre kubectl get webapplications.kro.run -o wide
-montre kubectl -n portfolio-dev get deployments,services,ingress,configmap/webapp-config
+montre kubectl -n portfolio-dev get deployments,services,ingress,configmaps
 attends 120 sante $C portfolio-dev
 sante $C portfolio-dev
 

@@ -14,7 +14,7 @@ fi
 rm -rf "$APP/portfolio"; cp -r backstage "$APP/portfolio"
 cp backstage/app-config.lab.yaml "$APP/app-config.local.yaml"
 journal_app=$(mktemp)
-(cd "$APP" && yarn install > "$journal_app.install" 2>&1) || { tail -30 "$journal_app.install"; exit 1; }
+(cd "$APP" && YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install > "$journal_app.install" 2>&1) || { tail -30 "$journal_app.install"; exit 1; }
 echo "Version : $(jq -r .version "$APP/backstage.json")"
 (cd "$APP" && exec setsid yarn start > "$journal_app" 2>&1) &
 PID=$!

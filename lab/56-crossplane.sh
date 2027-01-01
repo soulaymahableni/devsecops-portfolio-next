@@ -29,7 +29,7 @@ secret_db $C portfolio-dev webapp-db
 kubectl wait --for=condition=Ready webapplication/portfolio --timeout=420s
 montre cat k8s/crossplane/exemple-webapplication.yaml
 montre kubectl get webapplications
-montre kubectl -n portfolio-dev get deployments,services,ingress,configmap/webapp-config
+montre kubectl -n portfolio-dev get deployments,services,ingress,configmaps
 attends 120 sante $C portfolio-dev
 sante $C portfolio-dev
 
