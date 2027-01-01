@@ -1,0 +1,14 @@
+# Le client S3 Control d'AWS appelle <numero de compte>.<adresse> : il faut donc un vrai nom, pas une IP.
+# CoreDNS (K3s) resout ces deux noms vers Floci ; FLOCI_IP est remplace par lab/56-crossplane.sh.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+data:
+  floci.server: |
+    floci.lab:53 {
+        hosts {
+            FLOCI_IP floci.lab 000000000000.floci.lab
+        }
+    }

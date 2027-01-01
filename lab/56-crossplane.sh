@@ -43,7 +43,10 @@ kubectl apply -f k8s/crossplane/provider-aws-s3.yaml
 kubectl wait --for=condition=Healthy provider/crossplane-contrib-provider-aws-s3 --timeout=420s
 attends 180 kubectl get crd buckets.s3.aws.m.upbound.io clusterproviderconfigs.aws.m.upbound.io
 montre kubectl get providers
-sed "s#FLOCI_IP#$IP#" k8s/crossplane/bucket-floci.yaml | kubectl apply -f -
+sed "s/FLOCI_IP/$IP/" k8s/crossplane/dns-floci.yaml | kubectl apply -f -
+kubectl -n kube-system rollout restart deployment/coredns
+kubectl -n kube-system rollout status deployment/coredns --timeout=120s
+kubectl apply -f k8s/crossplane/bucket-floci.yaml
 kubectl -n default wait --for=condition=Ready buckets.s3.aws.m.upbound.io/portfolio-crossplane --timeout=300s \
   || { kubectl -n default describe buckets.s3.aws.m.upbound.io/portfolio-crossplane | tail -30; exit 1; }
 montre kubectl get managed -A

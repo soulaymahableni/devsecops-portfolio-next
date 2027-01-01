@@ -1,4 +1,4 @@
-# Q280 : le fournisseur AWS vise Floci (AWS emule) ; FLOCI_IP est remplace par lab/56-crossplane.sh.
+# Q280 : le fournisseur AWS vise Floci (AWS emule) ; le nom floci.lab est declare dans dns-floci.yaml.
 apiVersion: aws.m.upbound.io/v1beta1
 kind: ClusterProviderConfig
 metadata:
@@ -15,7 +15,7 @@ spec:
     services: [s3, s3control, sts, iam]
     url:
       type: Static
-      static: http://FLOCI_IP:4566
+      static: http://floci.lab:4566
   s3_use_path_style: true
   skip_credentials_validation: true
   skip_metadata_api_check: true
