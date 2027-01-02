@@ -28,13 +28,13 @@ k3d cluster create chaos --network lab --no-lb --timeout 180s -p "30090:30090@se
 construire_images; k3d image import devsecops-portfolio:1.0 devsecops-api:1.0 -c chaos >/dev/null
 HOTE=$(docker network inspect lab -f '{{(index .IPAM.Config 0).Gateway}}')
 
-docker run -d --name loki --network host -v "$MON/loki/loki.yaml:/etc/loki/projet.yaml:ro" grafana/loki:3.5.0 -config.file=/etc/loki/projet.yaml >/dev/null
-docker run -d --name tempo --network host -v "$MON/tempo/tempo.yaml:/etc/tempo.yaml:ro" grafana/tempo:2.8.1 -config.file=/etc/tempo.yaml >/dev/null
+docker run -q -d --name loki --network host -v "$MON/loki/loki.yaml:/etc/loki/projet.yaml:ro" grafana/loki:3.5.0 -config.file=/etc/loki/projet.yaml >/dev/null
+docker run -q -d --name tempo --network host -v "$MON/tempo/tempo.yaml:/etc/tempo.yaml:ro" grafana/tempo:2.8.1 -config.file=/etc/tempo.yaml >/dev/null
 mkdir -p /tmp/positions
-docker run -d --name promtail --network host --user 0 -v "$LOGS:/var/log/pods:ro" -v /tmp/positions:/positions \
+docker run -q -d --name promtail --network host --user 0 -v "$LOGS:/var/log/pods:ro" -v /tmp/positions:/positions \
   -v "$MON/promtail/promtail.yaml:/etc/promtail/projet.yaml:ro" grafana/promtail:3.5.0 -config.file=/etc/promtail/projet.yaml >/dev/null
 # Acces anonyme : Grafana n'existe que pendant ce test, sur une machine jetable
-docker run -d --name grafana --network host -e GF_SERVER_HTTP_PORT=3030 -e GF_AUTH_ANONYMOUS_ENABLED=true -e GF_AUTH_ANONYMOUS_ORG_ROLE=Admin \
+docker run -q -d --name grafana --network host -e GF_SERVER_HTTP_PORT=3030 -e GF_AUTH_ANONYMOUS_ENABLED=true -e GF_AUTH_ANONYMOUS_ORG_ROLE=Admin \
   -v "$MON/grafana/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro" \
   -v "$MON/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro" \
   -v "$MON/grafana/dashboard-api.json:/var/lib/grafana/dashboards/dashboard-api.json:ro" grafana/grafana:12.1.0 >/dev/null
@@ -53,6 +53,11 @@ titre "Q302 : Chaos Mesh"
 helm repo add chaos-mesh https://charts.chaos-mesh.org >/dev/null
 helm install chaos-mesh chaos-mesh/chaos-mesh -n chaos-mesh --create-namespace --version '~2.8.0' -f k8s/chaos-mesh/values.yaml --wait --timeout 6m >/dev/null
 montre kubectl -n chaos-mesh get pods
+# Chaos Mesh utilise iptables « legacy », absent des noyaux recents : dans ce cas, bascule sur la version nftables
+sudo modprobe -a ip_tables iptable_filter 2>/dev/null || true
+demon() { kubectl -n chaos-mesh exec daemonset/chaos-daemon -- "$@"; }
+if demon iptables -w -L -n >/dev/null 2>&1; then echo "iptables legacy disponible"
+else demon update-alternatives --set iptables /usr/sbin/iptables-nft; demon iptables -w -L -n >/dev/null; echo "iptables bascule sur nftables"; fi
 
 # Trafic continu : environ une requete par seconde, du frontend jusqu'a PostgreSQL
 ( while :; do kubectl -n $NS port-forward svc/frontend 18000:3000 >/dev/null 2>&1 || true; sleep 1; done ) & FOND+=($!)
