@@ -1,0 +1,29 @@
+# Activite 10, section 61 : les pannes de Chaos Mesh vues par toute la supervision, sur un runner GitHub (16 Go).
+# Preuves (journal et captures Grafana, Tempo, Prometheus) dans l'artefact « resultats-61-supervision ».
+name: Lab supervision
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/q306-supervision]
+    paths: [lab/commun.sh, lab/61-supervision.sh, k8s/monitoring/**, k8s/chaos-mesh/**, .github/workflows/lab-supervision.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  supervision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Laboratoire
+        run: |
+          rm -f docs/resultats/*
+          bash lab/61-supervision.sh
+      - name: Preuves
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: resultats-61-supervision
+          path: docs/resultats/
