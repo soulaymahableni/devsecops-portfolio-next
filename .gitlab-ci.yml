@@ -31,11 +31,12 @@ tests-frontend:
 
 secrets:
   stage: security
+  cache: []
   image:
     name: zricethezav/gitleaks:latest
     entrypoint: [""]
   script:
-    - gitleaks detect --source "$CI_PROJECT_DIR" --no-git --redact --exit-code 1
+    - gitleaks detect --source . --no-git --redact --exit-code 1
 
 sast:
   stage: security
